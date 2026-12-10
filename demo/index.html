@@ -142,6 +142,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:28px}
 .camgo{width:100%;min-height:44px;border:0;border-radius:999px;background:var(--coral);color:var(--bg);font:inherit;font-weight:800;cursor:pointer;margin-bottom:10px}
 .camvid{width:100%;border-radius:12px;margin-bottom:10px;transform:scaleX(-1);background:#000}
 .camlh{display:inline-block;margin-top:4px;padding:10px 16px;border-radius:999px;background:var(--coral);color:var(--bg)!important;font-weight:800;text-decoration:none}
+.bats{display:grid;gap:6px;margin:4px 0 8px}.bt1{display:grid;grid-template-columns:30px 1fr;gap:4px 8px;align-items:center;font-size:13px}.bt1 i{display:block;height:9px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}.bt1 i b{display:block;height:100%;border-radius:5px}.bt1 em{grid-column:2;font-style:normal;color:#9DB2C2;font-size:12px}
 </style>
 </head>
 <body>
@@ -181,6 +182,8 @@ details summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:28px}
 <button id="gust" aria-pressed="false">ძლიერი ქარი</button>
 <button id="teth" aria-pressed="false">დრონი კაბელით ნავზე</button>
 <button id="optAlt" class="ai">AI: საუკეთესო სიმაღლე</button>
+<button id="jam" aria-pressed="false">GPS ჩახშობა</button>
+<button id="qon" class="ai" aria-pressed="true">კვანტური სენსორები: ჩართ.</button>
 </div>
 <details class="more"><summary>მეტი პარამეტრი</summary>
 <div class="sl">
@@ -196,7 +199,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:28px}
 <span><i class="ring y"></i>AI-მ იპოვა</span><span><i class="ring g"></i>ნავი ხედავს</span><span><i class="dot v"></i>ნავის რიგი</span><span><i class="sq"></i>დრონის კადრი</span><span><i class="dot f"></i>ჯერ არ უნახავს (მკრთალი)</span><span><i class="ring d"></i>ნახევრად ჩაძირული</span>
 </div>
 </details>
-<p class="note">სიმულაცია. კვანტური ოპტიმიზაცია ბრაუზერში სიმულირებული ანილინგით იხსნება; რეალურ სისტემაში — კვანტურ ანილერზე.</p>
+<p class="note">სიმულაცია. კვანტური ოპტიმიზაცია ბრაუზერში სიმულირებული ანილინგით იხსნება; რეალურ სისტემაში — კვანტურ ანილერზე. კვანტური სენსორები (მაგნიტური ნავიგაცია, ალმასის დენის სენსორი, მაგნიტომეტრი) 2048 წლის სისტემის ნაწილია; v1 პროტოტიპში მათ ჩვეულებრივი სენსორები ცვლის.</p>
 </section>
 <aside class="panel">
 <div class="box">
@@ -260,6 +263,11 @@ details summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:28px}
 <div class="row2"><span>მინ. დაშორება</span><b id="sep">—</b></div>
 <div class="row2"><span>ფრენა</span><b id="fly">—</b></div>
 <div class="row2"><span>ამ ტბას სჭირდება</span><b id="rec">—</b></div>
+<div class="row2"><span>ნავიგაცია</span><b id="nav" class="okb">GPS</b></div>
+<h3>ბატარეები</h3>
+<div id="bats" class="bats"></div>
+<div class="row2"><span>მუხტის გაზომვა</span><b id="soc">—</b></div>
+<div class="row2"><span>დაბრუნების მარაგი</span><b id="rsv">—</b></div>
 </div>
 <div class="tp" id="tQ" role="tabpanel" hidden>
 <h3>რა რიგით აიღოს ნავმა ნაგავი?</h3>
@@ -269,6 +277,10 @@ details summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:28px}
 <canvas class="mini" id="qc" width="640" height="130" role="img" aria-label="გრაფიკი: ოპტიმიზაციის დროს მარშრუტის სიგრძე მცირდება"></canvas>
 <div class="row2"><span>რიგში ნაგავი</span><b id="qN">0</b></div>
 <div class="row2"><span>ცვლადები (ქუბიტები)</span><b id="qQ">0</b></div>
+<h3>კვანტური სენსორები</h3>
+<div class="row2"><span>მაგნიტური ნავიგაცია (GPS-ის გარეშე)</span><b id="qs1" class="okb">—</b></div>
+<div class="row2"><span>ბატარეის მუხტი (ალმასის NV სენსორი)</span><b id="qs2" class="okb">—</b></div>
+<div class="row2"><span>ნავის მაგნიტომეტრი: ჩაძირული ლითონი</span><b id="qs3" class="okb">—</b></div>
 </div>
 <div class="tp" id="tL" role="tabpanel" hidden><ul class="log" id="log"></ul></div>
 </div>
@@ -305,6 +317,11 @@ function pickCls(){const r=Math.random();return r<.38?'bottle':r<.6?'bag':r<.74?
 function mkItem(pos,c){c=c||pickCls();const k=CL[c];const sub=c==='tire'?rnd(.6,.85):Math.random()<.1?rnd(.4,.8):rnd(0,.15);
 return{id:++uid,x:pos.x,y:pos.y,c,cm:k.cm*rnd(.8,1.25),kg:k.kg*rnd(.7,1.4),L:k.L*rnd(.7,1.3),sub,lee:k.lee*.6*rnd(.8,1.2)*(1-sub*.6),found:false,cand:false,taken:false,ign:false,obsX:0,obsY:0,obsT:0,lock:false,roll:{},rot:rnd(0,6.28),ft:0,conf:0}}
 // ---------- physics helpers
+let qOn=true;
+const drain=ws=>100/1500*(1+.006*ws*ws);
+const reserve=()=>qOn?15:25;
+function needHome(d,ws){const dist=Math.hypot(d.x-S.boat.x,d.y-S.boat.y)*L.mpp;return dist/8*drain(ws)*1.1+reserve()}
+function navErr(){if(!S.jam)return 1.5;return qOn?2+Math.min(3,S.jamT/600):3+S.jamT*.25}
 const windV=()=>{const a=+$('wa').value*Math.PI/180,s=+$('ws').value;return{x:Math.sin(a)*s,y:-Math.cos(a)*s,s}};
 function current(x,y){const cx=500,cy=330,dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy)||1,m=.03*clamp(d/300,0,1);return{x:L.cur[0]+(-dy/d)*m,y:L.cur[1]+(dx/d)*m}}
 const half=alt=>alt*.765, gsd=alt=>alt*.0377; // m, cm/px  (FOV ~75°, 4056 px)
@@ -315,7 +332,7 @@ function sectors(){const b=bbox(),free=nDr-(teth?1:0),out=[];for(let i=0;i<Math.
 function flyAlt(d){return d.teth?Math.min(+$('alt').value,40):two&&d.mode!=='confirm'?70:+$('alt').value}
 function lanes(sec,alt){const r=half(alt)/L.mpp,step=Math.max(14,2*r*.85),w=[];let flip=false;for(let y=sec[0]+r*.8;y<=sec[1]+1;y+=step){let a=null,b=null;for(let x=0;x<=W;x+=6){if(inPoly(x,y,L.poly)){if(a===null)a=x;b=x}}if(a===null)continue;const rr=[[a+8,y],[b-8,y]];w.push(...(flip?rr.reverse():rr));flip=!flip}if(!w.length)w.push([500,(sec[0]+sec[1])/2]);return w}
 function buildFleet(){const secs=sectors(),old=S.drones||[];S.drones=[];let li=0;
-for(let i=0;i<nDr;i++){const isT=teth&&i===0;const o=old[i]||{x:S.boat.x,y:S.boat.y,bat:100};const d={id:'D'+(i+1),x:o.x,y:o.y,bat:o.bat,teth:isT,mode:isT?'tether':'patrol',wp:0,pass:0,q:[],layer:isT?0:li++};
+for(let i=0;i<nDr;i++){const isT=teth&&i===0;const o=old[i]||{x:S.boat.x,y:S.boat.y,bat:100-15*i,cyc:2+i,soh:98-i};const d={id:'D'+(i+1),x:o.x,y:o.y,bat:o.bat,cyc:o.cyc,soh:o.soh,teth:isT,mode:isT?'tether':'patrol',wp:0,pass:0,q:[],layer:isT?0:li++};
 if(!isT){d.sec=secs[d.layer];d.path=lanes(d.sec,(two?70:+$('alt').value));let best=0,bd=1e9;d.path.forEach((p,k)=>{const dd=Math.hypot(p[0]-d.x,p[1]-d.y);if(dd<bd){bd=dd;best=k}});d.wp=best}
 S.drones.push(d)}updFleetUI()}
 function dAlt(d){return d.mode==='confirm'?22+d.layer*3:d.teth?Math.min(+$('alt').value,40):(two?70:+$('alt').value)+d.layer*5}
@@ -345,7 +362,7 @@ S.q={n,g:gl,a:Math.min(al,gl)}}
 // ---------- world reset
 function reset(k){key=k;L=LAKES[k];uid=0;M.a=0;M.cx=0;M.cy=0;M.err=.05;M.hist=[];
 S={items:[],boat:{x:L.dock[0],y:L.dock[1],h:0,st:'dock',L:0,kg:0,plan:[],tg:null,tm:0,idle:0,trail:[],ent:0,flag:0,slowLog:0,sw:null},
-st:{found:0,L:0,kg:0,missed:0,byF:{},byT:{}},log:[],fx:[],comm:[],clock:8*3600,spawn:0,ship:{x:900,y:230},q:{n:0,g:0,a:0},qSaved:0,obsN:0,cont:0,truck:0,mot:[],motT:0,band:{m:0,s:.18},camRec:null,heatG:{},fore:{},foreT:0,replan:0,storm:0,minSep:Infinity,banner:'',ducks:[]};
+st:{found:0,L:0,kg:0,missed:0,byF:{},byT:{}},log:[],fx:[],comm:[],clock:8*3600,spawn:0,ship:{x:900,y:230},q:{n:0,g:0,a:0},qSaved:0,obsN:0,cont:0,truck:0,mot:[],motT:0,band:{m:0,s:.18},camRec:null,heatG:{},fore:{},foreT:0,replan:0,storm:0,minSep:Infinity,banner:'',ducks:[],jam:0,jamT:0};
 const n0=key==='lisi'?34:key==='port'?30:26;for(let i=0;i<n0;i++)S.items.push(mkItem(randIn()));
 for(let i=0;i<2;i++){const p=randIn(30);S.ducks.push({x:p.x,y:p.y,a:rnd(0,6.28),seen:false})}
 for(const i of S.items){i.obsX=i.x;i.obsY=i.y}
@@ -370,13 +387,16 @@ if(L.ship){S.ship.x-=3*dt/mpp;if(S.ship.x<-80)S.ship.x=1080}
 S.spawn+=dt;if(S.spawn>90){S.spawn=0;if(S.items.filter(i=>!i.taken).length<70&&Math.random()<.7){const it=mkItem(randIn());it.obsX=it.x;it.obsY=it.y;S.items.push(it)}}
 // drones
 const grounded=d=>w.s>(d.teth?15:12);let flying=0;
+if(S.jam)S.jamT+=dt;
 for(const d of S.drones){const alt=dAlt(d),r=half(alt)/mpp,sp=8/mpp;
 if(d.teth){d.x+=(b.x+10-d.x)*Math.min(1,dt*2);d.y+=(b.y-12-d.y)*Math.min(1,dt*2);d.bat=100;if(grounded(d)){d.mode='ground';continue}d.mode='tether'}
 else if(grounded(d)&&d.mode!=='ground'&&d.mode!=='swap'){d.mode='ground';log(d.id+': ქარი '+w.s+' მ/წ — ფრენა შეჩერდა, ბრუნდება ნავზე.')}
-if(d.mode==='ground'){if(!d.teth){if(moveTo(d,b.x,b.y,sp,dt)){d.x=b.x;d.y=b.y}if(!grounded(d)){d.mode='patrol';log(d.id+': ქარი ჩადგა — ფრენას აგრძელებს.')}}continue}
-if(d.mode==='swap'){d.x=b.x;d.y=b.y;d.tm-=dt;if(d.tm<=0){d.bat=100;d.mode='patrol';log(d.id+': ბატარეა ავტომატურად შეიცვალა ნავზე — უბრუნდება სექტორს.')}continue}
-if(d.mode==='toBoat'){if(moveTo(d,b.x,b.y,sp,dt)){d.mode='swap';d.tm=60;log(d.id+' ნავზე დაჯდა — ბატარეის შეცვლა (60 წმ).')}d.bat=Math.max(0,d.bat-dt*100/1500);continue}
-if(!d.teth){d.bat-=dt*100/1500;if(d.bat<25){d.mode='toBoat';log(d.id+': ბატარეა '+Math.round(d.bat)+'% — მიფრინავს ნავზე შესაცვლელად.');continue}}
+if(d.mode==='ground'){if(!d.teth){if(moveTo(d,b.x,b.y,sp,dt)){d.x=b.x;d.y=b.y}if(!grounded(d)&&!(S.jam&&!qOn)){d.mode='patrol';log(d.id+': ფრენას აგრძელებს.')}}continue}
+if(d.mode==='wait'){d.x=b.x;d.y=b.y;if(!S.drones.some(o=>o.mode==='swap')){d.mode='swap';d.tm=60;log(d.id+': რიგი მოვიდა — ბატარეის შეცვლა.')}continue}
+if(d.mode==='swap'){d.x=b.x;d.y=b.y;d.tm-=dt;if(d.tm<=0){d.bat=100;d.cyc++;d.soh=Math.max(80,d.soh-.15);if(S.jam&&!qOn){d.mode='ground';continue}d.mode='patrol';log(d.id+': ახალი ბატარეა (ჯანმრთელობა '+Math.round(d.soh)+'%, ციკლი '+d.cyc+') — უბრუნდება სექტორს. ძველი სადგურზე იტენება.')}continue}
+if(d.mode==='toBoat'){if(moveTo(d,b.x,b.y,sp,dt)){if(S.jam&&!qOn&&d.bat>40){d.mode='ground'}else if(S.drones.some(o=>o!==d&&o.mode==='swap')){d.mode='wait';log(d.id+' ნავზე დაჯდა — რიგშია, ძრავები გამორთულია.')}else{d.mode='swap';d.tm=60;log(d.id+' ნავზე დაჯდა — ბატარეის შეცვლა (60 წმ).')}}d.bat=Math.max(0,d.bat-dt*drain(w.s));continue}
+if(!d.teth){d.bat-=dt*drain(w.s);const nd=needHome(d,w.s);d.need=nd;if(d.bat<=nd){d.mode='toBoat';log(d.id+': ბატარეა '+Math.round(d.bat)+'% — ნავამდე სჭირდება '+Math.max(1,Math.round(nd-reserve()))+'% + მარაგი '+reserve()+'%. ბრუნდება.');continue}}
+if(S.jam&&!qOn&&!d.teth){d.mode='toBoat';if(!d.jamLog){d.jamLog=1;log(d.id+': GPS დაიკარგა, ჩვეულებრივი IMU ცდება — ბრუნდება ნავზე.')}continue}
 flying++;
 if(d.mode==='patrol'){if(two&&d.q.length){d.mode='confirm';d.cand=d.q.shift()}else{const p=d.path[d.wp%d.path.length];if(moveTo(d,p[0],p[1],sp,dt)){d.wp++;d.pass++}}}
 if(d.mode==='confirm'){const it=d.cand;if(!it||it.taken||it.found){d.mode='patrol';continue}const pp=predPos(it,S.clock);if(moveTo(d,pp.x,pp.y,sp,dt)||Math.hypot(it.x-d.x,it.y-d.y)<half(22)/mpp){const R=detect(d,it,22,w.s);if(R.ok||Math.hypot(it.x-d.x,it.y-d.y)<half(22)/mpp*.6)found(it,d,22,Math.max(R.p,.7),d.id+' (დაეშვა 22 მ-ზე)');else{it.cand=false;S.st.missed++}d.mode='patrol'}continue}
@@ -392,6 +412,7 @@ S.flying=flying;
 let ms=Infinity;const fl=S.drones.filter(d=>d.mode==='patrol'||d.mode==='confirm'||d.mode==='tether');for(let i=0;i<fl.length;i++)for(let j=i+1;j<fl.length;j++){const a=fl[i],c=fl[j];const h=Math.hypot(a.x-c.x,a.y-c.y)*mpp,v=Math.abs(dAlt(a)-dAlt(c));ms=Math.min(ms,Math.hypot(h,v))}S.minSep=ms;
 // boat
 boatStep(dt,w);
+if(qOn){for(const it of S.items){if(it.taken||it.found||it.c!=='can')continue;if(Math.hypot(it.x-b.x,it.y-b.y)*mpp<9){S.magN=(S.magN||0)+1;found(it,null,0,.9,'ნავის კვანტური მაგნიტომეტრი (ლითონი წყალქვეშ)')}}}
 // container truck
 if(S.truck>0){S.truck-=dt;if(S.truck<=0){log('მერიის მანქანამ კონტეინერი დაცალა ('+Math.round(S.cont)+' ლ).');S.cont=0}}
 // motor current
@@ -502,7 +523,7 @@ g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(d.x+10,d.y+14,14,7,0,0,7);
 g.save();g.translate(d.x,d.y);g.strokeStyle='#F3F1EB';g.lineWidth=3.5;g.beginPath();g.moveTo(-10,-10);g.lineTo(10,10);g.moveTo(10,-10);g.lineTo(-10,10);g.stroke();const sp=S.clock*2;
 for(const[a,c]of[[-10,-10],[10,10],[10,-10],[-10,10]]){g.save();g.translate(a,c);g.rotate(sp);g.fillStyle='rgba(243,241,235,.7)';g.beginPath();g.ellipse(0,0,7,2.2,0,0,7);g.fill();g.restore()}
 g.fillStyle=d.teth?'#FFC83D':'#4FD1C5';g.beginPath();g.roundRect(-6,-6,12,12,3);g.fill();g.restore();
-g.font='700 12px "Noto Sans Georgian",sans-serif';g.textAlign='center';g.fillStyle='rgba(11,26,38,.7)';g.fillText(d.id+' · '+Math.round(alt)+' მ',d.x+1,d.y-17);g.fillStyle='#F3F1EB';g.fillText(d.id+' · '+Math.round(alt)+' მ',d.x,d.y-18);g.textAlign='start'}
+g.font='700 12px "Noto Sans Georgian",sans-serif';g.textAlign='center';g.fillStyle='rgba(11,26,38,.7)';g.fillText(d.id+' · '+Math.round(alt)+' მ',d.x+1,d.y-17);g.fillStyle='#F3F1EB';g.fillText(d.id+' · '+Math.round(alt)+' მ',d.x,d.y-18);g.textAlign='start';if(!d.teth){const bw=28,bb=Math.max(0,Math.min(1,d.bat/100));g.fillStyle='rgba(11,26,38,.75)';g.beginPath();g.roundRect(d.x-bw/2-2,d.y+15,bw+4,7,3);g.fill();g.fillStyle=bb>.5?'#4FD1C5':bb>.25?'#FFC83D':'#FF6B6B';g.beginPath();g.roundRect(d.x-bw/2,d.y+16.5,bw*bb,4,2);g.fill()}}
 for(const q of S.pulses||[]){g.strokeStyle='rgba('+q.c+','+Math.max(0,1-q.a/1.4)+')';g.lineWidth=3;g.beginPath();g.arc(q.x,q.y,8+q.a*34,0,7);g.stroke()}
 {const vg=g.createRadialGradient(500,320,260,500,320,640);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(5,14,22,.35)');g.fillStyle=vg;g.fillRect(0,0,W,H)}
 for(const f of S.fx.slice(-3))pill(f.x,f.y-16,f.txt,f.c||'#FFC83D','#0B1A26');
@@ -542,7 +563,16 @@ if(band){x.fillStyle='rgba(79,209,197,.16)';x.beginPath();arr.forEach((o,i)=>i?x
 x.strokeStyle=color;x.lineWidth=3;x.beginPath();vals.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();
 if(band)arr.forEach((o,i)=>{if(o.fl){x.fillStyle='#FF5D6C';x.beginPath();x.arc(X(i),Y(o.I),6,0,7);x.fill()}})}
 function updFleetUI(){const fr=S.drones.filter(d=>!d.teth);$('layers').textContent=S.drones.map(d=>d.id+' '+(d.teth?'კაბელი':dAlt(d)+' მ')).join(' · ');
-const need=Math.max(1,Math.ceil((S.ha*1e4/(2*half(+$('alt').value)*.85*8)/60)/REVISIT));$('rec').textContent=need+' თავისუფალი'+(S.ha<10?' + კაბელიანი':'')}
+const need=Math.max(1,Math.ceil((S.ha*1e4/(2*half(+$('alt').value)*.85*8)/60)/REVISIT));$('rec').textContent=need+' თავისუფალი'+(S.ha<10?' + კაბელიანი':'');updBat()}
+function updBat(){const w=windV();let h='';for(const d of S.drones){if(d.teth){h+='<div class="bt1"><span>'+d.id+'</span><i><b style="width:100%;background:#FFC83D"></b></i><em>კაბელით კვება — ბატარეა არ ხარჯება</em></div>';continue}
+const p=Math.max(0,d.bat),col=p>50?'#4FD1C5':p>25?'#FFC83D':'#FF6B6B',V=(4*(3.3+.9*p/100)).toFixed(1),mins=Math.max(0,(p-(d.need||reserve()))/drain(w.s)/60);
+const st=d.mode==='swap'?'იცვლება':d.mode==='wait'?'რიგში ნავზე':d.mode==='toBoat'?'ბრუნდება':d.mode==='ground'?'ნავზე':'~'+Math.round(mins)+' წთ ფრენა';
+h+='<div class="bt1"><span>'+d.id+'</span><i><b style="width:'+p+'%;background:'+col+'"></b></i><em>'+Math.round(p)+'% · '+V+' V · '+st+' · ჯანმრთ. '+Math.round(d.soh)+'%</em></div>'}
+$('bats').innerHTML=h;
+$('soc').textContent=qOn?'±1% · კვანტური (ალმასი)':'±10% · ჩვეულებრივი';$('soc').className=qOn?'okb':'';
+$('rsv').textContent=reserve()+'%'+(qOn?' (ჩვეულ. 25%) → +10% ფრენა':'');
+const ne=navErr();$('nav').textContent=!S.jam?'GPS · ±1.5 მ':qOn?'კვანტური MagNav · ±'+ne.toFixed(1)+' მ':'IMU · ±'+Math.round(ne)+' მ · ფრენა შეჩერდა';$('nav').className=!S.jam||qOn?'okb':'bad';$('qs1').textContent=qOn?(S.jam?'აქტიური · ±'+ne.toFixed(1)+' მ':'მზადაა (GPS მუშაობს)'):'გამორთ.';$('qs1').className=qOn?'okb':'bad';$('qs2').textContent=qOn?'±1% (ჩვეულ. ±10%)':'გამორთ.';$('qs2').className=qOn?'okb':'bad';$('qs3').textContent=qOn?(S.magN||0)+' ქილა ნაპოვნი':'გამორთ.';$('qs3').className=qOn?'okb':'bad'}
+
 let lastPh='',frame=0;
 function phase(){const b=S.boat;if(b.st==='pick'||b.st==='unload'||b.st==='ret')return[4,b.st==='unload'?'ნავი ნაგავს ნავსადგურის კონტეინერში ცლის':b.st==='ret'?'ნავი ნავსადგურში ბრუნდება':'ნავი ნაგავს კალათაში იღებს'];
 if(b.st==='unclog')return[4,'ანომალია: ნავი ხრახნს იწმენდს'];if(b.st==='go')return[3,'ნავი მიდის QUBO-ს რიგით — ქარის პროგნოზის გათვალისწინებით'];
@@ -561,7 +591,7 @@ const w=windV();$('fly').textContent=w.s>12?(teth?'მხოლოდ კაბ�
 const an=b.st==='unclog'||b.flag>0;$('motS').textContent=an?'ანომალია: დაეხვა':'ნორმა';$('motS').className=an?'bad':'okb';
 const[ph,txt]=phase();if(txt!==lastPh){lastPh=txt;$('say').textContent=txt;for(let i=1;i<=4;i++){$('s'+i).classList.toggle('on',i===ph);$('s'+i).classList.toggle('done',i<ph)}}
 if(frame%6===0){drawCam();if(S.qHist)drawLine('qc',S.qHist.map(v=>({v})),o=>o.v,'#B79CFF',false);drawLine('mot',S.mot,o=>o.I,'#FFC83D',true);drawLine('drc',M.hist.map(v=>({v})),o=>o.v*60,'#B79CFF',false)}
-if(frame%30===0){drawAltChart();updFleetUI()}
+if(frame%30===0){drawAltChart();updFleetUI()}else if(frame%8===0)updBat()
 if(frame%10===0){const SH={bottle:'ბოთლი',bag:'პარკი',foam:'პენოპლასტი',can:'ქილა',tire:'საბურავი',branch:'ტოტი'};let h='';for(const c in CL){const f=S.st.byF[c]||0,t=S.st.byT[c]||0;h+='<div class="cat'+(CL[c].col?'':' skip')+'"><i style="background:'+CL[c].c+'"></i><span>'+SH[c]+'</span><b>'+f+'</b><em>'+(CL[c].col?'ამოღ. '+t:'არ ვაგროვებთ')+'</em></div>'}$('cats').innerHTML=h}
 if(logDirty)renderLog()}
 let last=performance.now();
@@ -593,22 +623,30 @@ const TOUR=[
 [27,'ქარიშხალი — წყალში ბევრი ნაგავი მოხვდა. კვანტური ოპტიმიზაცია ალაგებს, რა რიგით აიღოს ნავმა.',()=>{$('storm').click();setTab('tQ')}],
 [41,'ძლიერი ქარი, 13 მ/წ: თავისუფალი დრონი ფრენას წყვეტს და ნავზე ჯდება.',()=>{setGust(true);setTab('tR')}],
 [48,'დრონი კაბელით ნავზე: დენი კაბელიდან, ქარშიც მყარია და ნავს ბოლო მეტრებში უყურებს.',()=>{setTeth(true)}],
-[60,'ნავი აგროვებს, სავსე კალათას ნავსადგურის კონტეინერში ცლის. ესაა „ჯელიფიშები“.',()=>{setGust(false)}],
-[70,null,()=>{}]];
+[58,'GPS ჩახშობა პორტთან: კვანტური მაგნიტური ნავიგაცია პოზიციას ±2 მ სიზუსტით ინარჩუნებს. ბატარეებს ალმასის კვანტური სენსორი ზომავს.',()=>{setGust(false);setTeth(false);setJam(true);setTab('tR')}],
+[68,'ნავი აგროვებს, სავსე კალათას ნავსადგურის კონტეინერში ცლის. ესაა „ჯელიფიშები“.',()=>{setJam(false)}],
+[78,null,()=>{}]];
 let tourT=[],tourOn=false,tourStart=0;
 function setTab(id){const bt=document.querySelector('.tabs button[data-t="'+id+'"]');if(bt)bt.click()}
 function setSpeed(n){const bt=document.querySelector('.sp[data-s="'+n+'"]');if(bt)bt.click()}
+$('jam').addEventListener('click',()=>{const on=$('jam').getAttribute('aria-pressed')!=='true';$('jam').setAttribute('aria-pressed',on);S.jam=on?1:0;S.jamT=0;S.drones.forEach(d=>d.jamLog=0);
+if(on){setBanner(qOn?'GPS ჩახშობილია → კვანტური მაგნიტური ნავიგაცია: დრონები აგრძელებენ, ცდომილება ~2 მ.':'GPS ჩახშობილია, კვანტური სენსორები გამორთულია → დრონები ნავზე ბრუნდებიან.');log(qOn?'GPS დაიკარგა. კვანტური მაგნიტომეტრი დედამიწის მაგნიტურ „რუკას“ ადარებს — პოზიცია ზუსტი რჩება.':'GPS დაიკარგა. კვანტური სენსორების გარეშე პოზიცია წუთში ~15 მ-ით ცდება.')}
+else{setBanner('');S.drones.forEach(d=>{if((d.mode==='toBoat'||d.mode==='ground')&&d.bat>40&&!d.teth)d.mode='patrol'});log('GPS აღდგა.')}updBat()});
+$('qon').addEventListener('click',()=>{qOn=!qOn;$('qon').setAttribute('aria-pressed',qOn);$('qon').textContent='კვანტური სენსორები: '+(qOn?'ჩართ.':'გამორთ.');
+log(qOn?'კვანტური სენსორები ჩართულია: ალმასის დენის სენსორი (მუხტი ±1%) და მაგნიტური ნავიგაცია.':'კვანტური სენსორები გამორთულია: მუხტი ±10%, მარაგი 15%, GPS-ის გარეშე ნავიგაცია არ არის.');
+if(S.jam){$('jam').click();$('jam').click()}updBat()});
+function setJam(on){if(($('jam').getAttribute('aria-pressed')==='true')!==on)$('jam').click()}
 function setGust(on){if(($('gust').getAttribute('aria-pressed')==='true')!==on)$('gust').click()}
 function setTeth(on){if(teth!==on)$('teth').click()}
 function cap(n,t){$('cap').hidden=!t;$('capN').textContent=n;$('capT').textContent=t||''}
-function stopTour(){tourT.forEach(clearTimeout);tourT=[];tourOn=false;cap('','');$('tour').textContent='▶ პრეზენტაცია · 1 წთ';setGust(false);setTeth(false);setSpeed(1)}
+function stopTour(){tourT.forEach(clearTimeout);tourT=[];tourOn=false;cap('','');$('tour').textContent='▶ პრეზენტაცია · 1 წთ';setGust(false);setTeth(false);setJam(false);setSpeed(1)}
 function startTour(){stopTour();tourOn=true;tourStart=performance.now();$('tour').textContent='■ გაჩერება';if(!run)$('play').click();
 TOUR.forEach(([t,txt,fn],i)=>{tourT.push(setTimeout(()=>{fn();if(txt)cap((i+1)+'/'+(TOUR.length-1),txt);else stopTour()},t*1000))});
 document.querySelector('.map').scrollIntoView({behavior:'smooth',block:'start'})}
 $('fs').addEventListener('click',()=>{const m=document.querySelector('.map');if(document.fullscreenElement)document.exitFullscreen();else if(m.requestFullscreen)m.requestFullscreen().catch(()=>log('სრული ეკრანი ამ ბრაუზერში არ ჩაირთო.'))});
 document.addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'✕ გასვლა':'⛶ სრული ეკრანი';setTimeout(fit,100)});
 $('tour').addEventListener('click',()=>tourOn?stopTour():startTour());
-setInterval(()=>{if(tourOn)$('capP').style.width=Math.min(100,(performance.now()-tourStart)/700)+'%'},250);
+setInterval(()=>{if(tourOn)$('capP').style.width=Math.min(100,(performance.now()-tourStart)/780)+'%'},250);
 
 // ---------- real Teachable Machine model (bundled files)
 let tm=null,tmLabels=null,tmLoading=null;
