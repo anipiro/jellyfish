@@ -227,7 +227,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:28px}
 <button id="camgo" class="camgo">ცოცხალი კამერა</button>
 <video id="camv" class="camvid" playsinline muted hidden></video>
 <div class="rres"><canvas id="rcv" width="224" height="224" aria-label="შესამოწმებელი ფოტო"></canvas><div id="rbars"><p class="rv" id="rv">აირჩიე ფოტო</p></div></div>
-<p class="rnote" id="camnote">კამერა მუშაობს localhost-ზე (start.bat). სხვაგან: <a href="https://teachablemachine.withgoogle.com/models/bUmQ0-K-R/" target="_blank" rel="noopener">Teachable Machine →</a></p>
+<p class="rnote" id="camnote">კამერა მუშაობს anipiro.github.io/jellyfish-ზე ან localhost-ზე (start.bat). სარეზერვო: <a href="https://teachablemachine.withgoogle.com/models/bUmQ0-K-R/" target="_blank" rel="noopener">Teachable Machine →</a></p>
 </div>
 <div class="box">
 <div class="tabs" role="tablist">
@@ -625,7 +625,7 @@ let camOn=false,camStream=null;
 async function camLoop(){if(!camOn)return;const v=$('camv');if(v.readyState>=2)await runTM(v,true);setTimeout(camLoop,250)}
 $('camgo').addEventListener('click',async()=>{if(camOn){camOn=false;camStream&&camStream.getTracks().forEach(t=>t.stop());$('camv').hidden=true;$('camgo').textContent='ცოცხალი კამერა';return}
 try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});const v=$('camv');v.srcObject=camStream;v.hidden=false;await v.play();camOn=true;$('camgo').textContent='კამერის გამორთვა';document.querySelectorAll('#smp button').forEach(b=>b.classList.remove('on'));camLoop()}
-catch(e){$('rv').textContent='აქ კამერა დაბლოკილია — გახსენი localhost-ზე ↓';$('camnote').innerHTML='<a class="camlh" href="http://localhost:8000/" target="_blank" rel="noopener">გახსენი კამერით: localhost:8000 →</a><br>(ჯერ ჩართე start.bat)'}});
+catch(e){const h=location.hostname,own=/github\.io$|^localhost$|^127\./.test(h);if(own){$('rv').textContent=e&&e.name==='NotAllowedError'?'კამერაზე წვდომა უარყოფილია':'კამერა ვერ მოიძებნა';$('camnote').innerHTML='მისამართის ზოლში დააჭირე 🔒 → Camera → Allow, მერე განაახლე გვერდი.'}else{$('rv').textContent='აქ კამერა დაბლოკილია — გახსენი ჩვენს საიტზე ↓';$('camnote').innerHTML='<a class="camlh" href="https://anipiro.github.io/jellyfish/" target="_blank" rel="noopener">გახსენი კამერით: anipiro.github.io/jellyfish →</a><br>ინტერნეტის გარეშე: start.bat → localhost:8000'}}});
 $('smp').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt)return;document.querySelectorAll('#smp button').forEach(b=>b.classList.toggle('on',b===bt));const im=new Image();im.onload=()=>runTM(im);im.src=bt.dataset.src});
 $('upf').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;document.querySelectorAll('#smp button').forEach(b=>b.classList.remove('on'));const im=new Image();im.onload=()=>{runTM(im);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)});
 reset('nuri');fit();requestAnimationFrame(loop);
