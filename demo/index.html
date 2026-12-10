@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ჯელიფიშები — ციფრული ტყუპი 2.0</title>
+<meta name="claude:search" content="Interactive digital twin of a lake-cleaning robot fleet: drones scan a lake from a chosen altitude, an AI detector finds floating litter (including half-sunk items), a drift model learns how wind and current move litter, a quantum-inspired QUBO planner orders the boat's pickups, the boat's camera, sonar, load and motor-current sensors are monitored with anomaly detection. Altitude optimiser, drone fleet with sectors and altitude layers, tethered drone mode, storm triage, hotspot forecast. In Georgian.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;800&display=swap">
+<style>
+/* VOICE: a calm control room that shows its reasoning
+   IDEA: a harbour-master's live chart where every machine decision is visible
+   PICTURE: top-down lake with drone footprints, drift ghosts and the boat's planned route
+   COLOUR/TYPE: night navy, lake teal, coral litter, yellow boat; Noto Sans Georgian
+   LAYOUT: brand bar, topic chips, step bar, big map + controls, card column; stacks on phones */
+:root{--bg:#0B1A26;--card:#13263A;--card2:#183049;--ink:#F3F1EB;--mut:#9DB2C2;--line:#24405A;--teal:#4FD1C5;--coral:#FF8A5B;--yel:#FFC83D;--green:#5FC59A;--vio:#B79CFF;--red:#FF5D6C}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Noto Sans Georgian',Arial,sans-serif;overflow-x:clip}
+button{font:inherit}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1500px;margin:0 auto;padding:0 max(3vw,14px)}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:18px 0 10px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand h1{font-size:clamp(21px,2.4vw,30px);line-height:1.1;margin:0}
+.brand p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:var(--bg);font-weight:700}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:2px 0 10px}
+.chip{background:var(--card);border-radius:14px;padding:10px 14px;border-left:5px solid var(--teal);font-size:14px;color:var(--mut);line-height:1.35}
+.chip b{display:block;color:var(--ink);font-size:15px}
+.chip.r{border-left-color:var(--yel)}.chip.q{border-left-color:var(--vio)}
+@media(max-width:760px){.chips{grid-template-columns:minmax(0,1fr)}}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 0 12px}
+.stp{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--card);border:2px solid transparent;color:var(--mut);transition:all .3s}
+.stp b{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--card2);color:var(--mut);font-size:15px}
+.stp span{font-size:15px;line-height:1.25;font-weight:600}
+.stp.on{border-color:var(--teal);color:var(--ink);background:#163A48}
+.stp.on b{background:var(--teal);color:var(--bg)}
+@media(max-width:700px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px;padding-bottom:28px}
+@media(max-width:1020px){.main{grid-template-columns:minmax(0,1fr)}}
+.map{background:var(--card);border-radius:20px;padding:10px;box-shadow:0 12px 40px rgba(0,0,0,.35);align-self:start;position:sticky;top:10px}
+@media(max-width:1020px){.map{position:static}}
+#cv{display:block;width:100%;aspect-ratio:1000/640;border-radius:14px;background:#173A31}
+.say{display:flex;align-items:center;gap:12px;margin:10px 6px 2px;font-size:17px;font-weight:600;min-height:28px}
+.say i{width:12px;height:12px;border-radius:50%;background:var(--teal);flex:none;box-shadow:0 0 0 6px rgba(79,209,197,.2)}
+.banner{display:none;margin:8px 6px 0;padding:10px 14px;border-radius:12px;background:#4A2330;color:#FFD9DD;font-weight:600;font-size:15px}
+.banner.on{display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 4px 4px}
+.ctl button{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer}
+.ctl .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctl .storm{background:var(--coral);border-color:var(--coral);color:var(--bg);font-weight:700}
+.ctl .ai{background:var(--teal);border-color:var(--teal);color:var(--bg);font-weight:700}
+.ctl button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:var(--bg);font-weight:700}
+.sl{display:grid;grid-template-columns:auto minmax(0,1fr) 5.5em;gap:4px 12px;align-items:center;margin:10px 6px 2px;font-size:14px;color:var(--mut)}
+.sl input{width:100%;accent-color:var(--teal);height:32px}
+.sl output{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.grp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 6px 0;font-size:14px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);margin:10px 6px 0}
+.panel{display:flex;flex-direction:column;gap:12px}
+.box{background:var(--card);border-radius:18px;padding:16px 18px}
+.box h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#163A48;color:var(--teal);white-space:nowrap}
+.tag.r{background:#3B3317;color:var(--yel)}.tag.q{background:#2B2550;color:var(--vio)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kpi{background:var(--card2);border-radius:12px;padding:10px}
+.kpi .v{font-size:clamp(20px,2vw,26px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12px;color:var(--mut);line-height:1.3;margin-top:4px}
+.mini{display:block;width:100%;border-radius:10px;background:#0E2131}
+.row2{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mut);margin-top:8px}
+.row2 b{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+.meter{margin-top:10px}
+.meter .row{display:flex;justify-content:space-between;font-size:14px;color:var(--mut)}
+.meter .row b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:10px;border-radius:5px;background:var(--card2);overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;width:0;border-radius:5px;transition:width .3s}
+.big{font-size:15px;color:var(--ink);margin:8px 0 0;line-height:1.4}
+.big b{color:var(--vio)}
+.okb{color:var(--green)!important}.bad{color:var(--red)!important}
+details summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:28px}
+.log{list-style:none;margin:8px 0 0;padding:0;font-size:14px;max-height:240px;overflow:auto}
+.log li{padding:6px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px}
+.log time{color:var(--mut);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.lbl{margin:12px 6px 0;font-size:13px;color:var(--mut);font-weight:600}
+.speed{display:inline-flex;gap:4px}
+.more{margin:12px 6px 0;border-top:1px solid var(--line);padding-top:8px}
+.more summary{font-size:14px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card2);padding:4px;border-radius:12px;margin-bottom:12px}
+.tabs button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--mut);cursor:pointer;font-weight:600;font-size:14px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tp h3{font-size:15px;margin:14px 0 8px;color:var(--ink)}
+.tp h3:first-child{margin-top:2px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp div{background:var(--card2);border-radius:12px;padding:12px}
+.cmp span{display:block;font-size:13px;color:var(--mut)}
+.cmp b{font-size:26px;font-variant-numeric:tabular-nums}
+.cmp .q{outline:2px solid var(--vio)}.cmp .q b{color:var(--vio)}
+.legend i.ring{width:14px;height:14px;border-radius:50%;border:2px solid;background:none}
+.legend i.y{border-color:var(--yel)}.legend i.g{border-color:var(--green)}.legend i.d{border-color:#B7C4CE;border-style:dashed}
+.legend i.dot{width:12px;height:12px;border-radius:50%}.legend i.v{background:var(--vio)}.legend i.f{background:#FF8A5B;opacity:.4}
+.legend i.sq{width:14px;height:14px;border:1.5px solid rgba(79,209,197,.7);background:rgba(79,209,197,.12);border-radius:3px}
+.legend{margin-top:8px}
+.stp.done{color:var(--ink)}.stp.done b{background:rgba(79,209,197,.22);color:var(--teal)}
+.kpi{border-top:3px solid var(--teal)}.kpi:nth-child(2){border-top-color:var(--green)}.kpi:nth-child(3){border-top-color:var(--coral)}.kpi:nth-child(4){border-top-color:var(--vio)}
+.map{background:linear-gradient(180deg,#16304A,#13263A)}
+.box{border:1px solid rgba(255,255,255,.04)}
+.cvwrap{position:relative}
+.cap{position:absolute;left:14px;right:14px;bottom:14px;background:rgba(8,20,30,.88);border:1px solid rgba(79,209,197,.5);border-radius:14px;padding:12px 16px 16px;display:flex;gap:12px;align-items:baseline;backdrop-filter:blur(4px);overflow:hidden}
+.cap[hidden]{display:none}
+.cap b{color:var(--teal);font-size:15px;white-space:nowrap}
+.cap span{font-size:clamp(15px,1.6vw,20px);font-weight:600;line-height:1.35}
+.cap i{position:absolute;left:0;bottom:0;height:4px;background:var(--teal);width:0;transition:width .25s linear}
+.ctl .tour{background:var(--yel);border-color:var(--yel);color:var(--bg);font-weight:800}
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.cat{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 8px;background:var(--card2);border-radius:10px;padding:7px 10px;font-size:13px}
+.cat i{width:10px;height:10px;border-radius:3px;grid-row:span 2}
+.cat span{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat b{font-size:17px;font-variant-numeric:tabular-nums;grid-row:span 2}
+.cat em{font-style:normal;color:var(--mut);font-size:12px}
+.cat.skip{opacity:.65}
+@media(max-width:500px){.cats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.map:fullscreen{position:static;overflow:auto;padding:16px 24px;background:#0B1A26}
+.map:fullscreen .cvwrap{width:min(100%,calc((100vh - 190px)*1.5625));margin:0 auto}
+.map:fullscreen .lbl,.map:fullscreen .more,.map:fullscreen .note{display:none}
+.map:fullscreen .ctl{justify-content:center}
+.map:fullscreen .cap span{font-size:clamp(18px,2vw,28px)}
+.rnote{font-size:13px;color:var(--mut);margin:0 0 10px}.rnote a{color:var(--teal);font-weight:700}
+.smp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.smp button{padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:none;cursor:pointer;aspect-ratio:1}
+.smp button.on{border-color:var(--yel)}.smp img{width:100%;height:100%;object-fit:cover;display:block}
+.up{display:grid;place-items:center;text-align:center;font-size:12px;line-height:1.2;border:2px dashed var(--line);border-radius:10px;cursor:pointer;color:var(--mut);aspect-ratio:1;padding:4px}
+.up input{position:absolute;width:1px;height:1px;opacity:0}
+.rres{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center}
+#rcv{width:120px;height:120px;border-radius:12px;background:#0E2131}
+.rv{font-size:18px;font-weight:800;margin:0 0 8px}
+.rb{font-size:13px;color:var(--mut);margin-top:6px}.rb .bar{margin-top:3px}
+.camgo{width:100%;min-height:44px;border:0;border-radius:999px;background:var(--coral);color:var(--bg);font:inherit;font-weight:800;cursor:pointer;margin-bottom:10px}
+.camvid{width:100%;border-radius:12px;margin-bottom:10px;transform:scaleX(-1);background:#000}
+.camlh{display:inline-block;margin-top:4px;padding:10px 16px;border-radius:999px;background:var(--coral);color:var(--bg)!important;font-weight:800;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<div class="brand">
+<svg width="52" height="52" viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="42" fill="#13263A" stroke="#4FD1C5" stroke-width="4"/><path d="M20 44 C20 22 68 22 68 44 C62 48 56 43 50 47 C44 43 38 48 32 44 C27 48 23 46 20 44 Z" fill="#4FD1C5"/><g stroke="#4FD1C5" stroke-width="3.5" fill="none" stroke-linecap="round"><path d="M29 49 C25 56 32 60 28 69"/><path d="M39 50 C36 58 42 62 39 72"/><path d="M49 50 C52 58 46 62 49 72"/><path d="M59 49 C63 56 56 60 60 69"/></g></svg>
+<div><h1>ჯელიფიშები · ციფრული ტყუპი 2.0</h1><p id="sub">დრონების ფლოტი ხედავს, AI იგებს, ნავი აგროვებს</p></div>
+</div>
+<div class="seg" id="lakes">
+<button data-k="nuri" aria-pressed="true">ნურიგელი · ბათუმი</button>
+<button data-k="lisi" aria-pressed="false">ლისი · თბილისი</button>
+<button data-k="port" aria-pressed="false">ბათუმის პორტი</button>
+</div>
+</header>
+<nav class="steps" aria-label="ციკლის ნაბიჯები">
+<div class="stp" id="s1"><b>1</b><span>დრონი ზვერავს</span></div>
+<div class="stp" id="s2"><b>2</b><span>AI ამოიცნობს</span></div>
+<div class="stp" id="s3"><b>3</b><span>კვანტური მარშრუტი</span></div>
+<div class="stp" id="s4"><b>4</b><span>ნავი აგროვებს</span></div>
+</nav>
+<main class="main">
+<section class="map" aria-label="ტბის რუკა და მართვა">
+<div class="cvwrap"><canvas id="cv" role="img" aria-label="ტბის რუკა ზემოდან: დრონები, ავტონომიური ნავი, ნაგავი და მისი პროგნოზირებული დრიფტი"></canvas><div class="cap" id="cap" aria-live="polite" hidden><b id="capN"></b><span id="capT"></span><i id="capP"></i></div></div>
+<p class="say" aria-live="polite"><i></i><span id="say">დრონი ზვერავს ტბას</span></p>
+<p class="banner" id="banner" role="status"></p>
+<div class="ctl">
+<button id="tour" class="tour">▶ პრეზენტაცია · 1 წთ</button>
+<button id="play" class="on">პაუზა</button>
+<span class="speed"><button data-s="1" class="sp on">1×</button><button data-s="3" class="sp">3×</button><button data-s="8" class="sp">8×</button></span>
+<button id="reset">თავიდან</button>
+<button id="fs">⛶ სრული ეკრანი</button>
+</div>
+<p class="lbl">სცენარები</p>
+<div class="ctl">
+<button id="storm" class="storm">ქარიშხალი</button>
+<button id="gust" aria-pressed="false">ძლიერი ქარი</button>
+<button id="teth" aria-pressed="false">დრონი კაბელით ნავზე</button>
+<button id="optAlt" class="ai">AI: საუკეთესო სიმაღლე</button>
+</div>
+<details class="more"><summary>მეტი პარამეტრი</summary>
+<div class="sl">
+<label for="alt">დრონის სიმაღლე</label><input id="alt" type="range" min="10" max="120" value="35"><output id="alto">35 მ</output>
+<label for="wa">ქარის მიმართულება</label><input id="wa" type="range" min="0" max="359" value="60"><output id="wao">60°</output>
+<label for="ws">ქარის სიძლიერე</label><input id="ws" type="range" min="0" max="15" value="3"><output id="wso">3 მ/წ</output>
+</div>
+<div class="grp"><span>დრონები:</span><span class="seg" id="nd"><button data-n="1" aria-pressed="true">1</button><button data-n="2" aria-pressed="false">2</button><button data-n="3" aria-pressed="false">3</button></span></div>
+<div class="ctl"><button id="two" aria-pressed="false">ორსაფეხურიანი სკანი</button><button id="heat" aria-pressed="false">ცხელი წერტილები</button></div>
+</details>
+<details class="more"><summary>რას ნიშნავს რუკაზე</summary>
+<div class="legend">
+<span><i class="ring y"></i>AI-მ იპოვა</span><span><i class="ring g"></i>ნავი ხედავს</span><span><i class="dot v"></i>ნავის რიგი</span><span><i class="sq"></i>დრონის კადრი</span><span><i class="dot f"></i>ჯერ არ უნახავს (მკრთალი)</span><span><i class="ring d"></i>ნახევრად ჩაძირული</span>
+</div>
+</details>
+<p class="note">სიმულაცია. კვანტური ოპტიმიზაცია ბრაუზერში სიმულირებული ანილინგით იხსნება; რეალურ სისტემაში — კვანტურ ანილერზე.</p>
+</section>
+<aside class="panel">
+<div class="box">
+<div class="kpis">
+<div class="kpi"><div class="v" id="kFound">0</div><div class="l">ნაპოვნია, სულ</div></div>
+<div class="kpi"><div class="v" id="kKg">0</div><div class="l">ამოღებულია, ლ</div></div>
+<div class="kpi"><div class="v" id="kLeft">0</div><div class="l">წყალში დარჩა</div></div>
+<div class="kpi"><div class="v" id="kRec">—</div><div class="l">AI პოულობს</div></div>
+</div>
+<div class="cats" id="cats"></div>
+</div>
+<div class="box">
+<h2>AI კამერა <span class="tag">AI</span></h2>
+<canvas class="mini" id="cam" width="640" height="260" role="img" aria-label="დრონის კამერის კადრი: ნაგავი ჩარჩოში, კლასი და სანდოობა"></canvas>
+<div class="row2"><span id="camL">ჯერ არაფერი</span><b id="camR"></b></div>
+</div>
+<div class="box" id="realbox">
+<h2>ნამდვილი AI მოდელი <span class="tag">Teachable Machine</span></h2>
+<p class="rnote">ჩვენ მიერ გაწვრთნილი მოდელი: ნაგავი · სუფთა წყალი · ცოცხალი სამყარო და სხვა. აირჩიე ფოტო ან ატვირთე შენი.</p>
+<div class="smp" id="smp">
+<button data-src="samples/botli.jpg"><img src="samples/botli.jpg" alt="ბოთლი"></button>
+<button data-src="samples/muyao.jpg"><img src="samples/muyao.jpg" alt="მუყაო"></button>
+<button data-src="samples/tsqali.jpg"><img src="samples/tsqali.jpg" alt="წყალი"></button>
+<button data-src="samples/dzagli.jpg"><img src="samples/dzagli.jpg" alt="ძაღლი"></button>
+<button data-src="samples/adamiani.jpg"><img src="samples/adamiani.jpg" alt="ადამიანი"></button>
+<label class="up">+ შენი ფოტო<input type="file" id="upf" accept="image/*"></label>
+</div>
+<button id="camgo" class="camgo">ცოცხალი კამერა</button>
+<video id="camv" class="camvid" playsinline muted hidden></video>
+<div class="rres"><canvas id="rcv" width="224" height="224" aria-label="შესამოწმებელი ფოტო"></canvas><div id="rbars"><p class="rv" id="rv">აირჩიე ფოტო</p></div></div>
+<p class="rnote" id="camnote">კამერა მუშაობს localhost-ზე (start.bat). სხვაგან: <a href="https://teachablemachine.withgoogle.com/models/bUmQ0-K-R/" target="_blank" rel="noopener">Teachable Machine →</a></p>
+</div>
+<div class="box">
+<div class="tabs" role="tablist">
+<button role="tab" data-t="tAI" aria-selected="true">AI</button>
+<button role="tab" data-t="tR" aria-selected="false">რობოტიკა</button>
+<button role="tab" data-t="tQ" aria-selected="false">კვანტური</button>
+<button role="tab" data-t="tL" aria-selected="false">ჟურნალი</button>
+</div>
+<div class="tp" id="tAI" role="tabpanel">
+<h3>რა სიმაღლეზე ფრინოს დრონი?</h3>
+<canvas class="mini" id="altc" width="640" height="260" role="img" aria-label="გრაფიკი: სიმაღლის მიხედვით რამდენ ნაგავს პოულობს AI და რამდენ ხანს გრძელდება სკანი"></canvas>
+<div class="row2"><span>ბოთლი კადრში</span><b id="bpx">—</b></div>
+<div class="row2"><span>მთელი ტბის სკანი</span><b id="scanT">—</b></div>
+<div class="row2"><span>საუკეთესო ამ ქარში</span><b id="optT">—</b></div>
+<h3>სად წაიღებს ქარი ნაგავს?</h3>
+<canvas class="mini" id="drc" width="640" height="120" role="img" aria-label="მოდელის ცდომილება დროში"></canvas>
+<div class="row2"><span>პროგნოზის ცდომილება, 1 წთ-ში</span><b id="dE">—</b></div>
+<div class="row2" hidden><span></span><b id="gsd"></b><b id="dA"></b><b id="dC"></b></div>
+</div>
+<div class="tp" id="tR" role="tabpanel" hidden>
+<h3>ნავის კალათა</h3>
+<div class="meter"><div class="row"><span>მოცულობა</span><b id="mL">0 / 60 ლ</b></div><div class="bar"><i id="bL" style="background:var(--yel)"></i></div></div>
+<div class="meter"><div class="row"><span>წონა</span><b id="mK">0 / 15 კგ</b></div><div class="bar"><i id="bK" style="background:var(--coral)"></i></div></div>
+<div class="meter"><div class="row"><span>კონტეინერი ნავსადგურში</span><b id="mC">0 / 1000 ლ</b></div><div class="bar"><i id="bC" style="background:var(--green)"></i></div></div>
+<h3>ძრავის დენი</h3>
+<canvas class="mini" id="mot" width="640" height="120" role="img" aria-label="ძრავის დენი: ზოლი ნასწავლი ნორმაა, წითელი წერტილი ანომალია"></canvas>
+<div class="row2"><span>AI სტატუსი</span><b id="motS" class="okb">ნორმა</b></div>
+<h3>დრონები</h3>
+<div class="row2"><span>სიმაღლეები</span><b id="layers">—</b></div>
+<div class="row2"><span>მინ. დაშორება</span><b id="sep">—</b></div>
+<div class="row2"><span>ფრენა</span><b id="fly">—</b></div>
+<div class="row2"><span>ამ ტბას სჭირდება</span><b id="rec">—</b></div>
+</div>
+<div class="tp" id="tQ" role="tabpanel" hidden>
+<h3>რა რიგით აიღოს ნავმა ნაგავი?</h3>
+<div class="cmp"><div><span>აღმოჩენის რიგით</span><b id="qG">—</b></div><div class="q"><span>QUBO ოპტიმიზაცია</span><b id="qA">—</b></div></div>
+<p class="big" id="qS">შედეგი გამოჩნდება, როცა 3+ ნაგავი იქნება რიგში. სცადე „ქარიშხალი“.</p>
+<h3>ანილინგი: გზის სიგრძე ცდიდან ცდამდე</h3>
+<canvas class="mini" id="qc" width="640" height="130" role="img" aria-label="გრაფიკი: ოპტიმიზაციის დროს მარშრუტის სიგრძე მცირდება"></canvas>
+<div class="row2"><span>რიგში ნაგავი</span><b id="qN">0</b></div>
+<div class="row2"><span>ცვლადები (ქუბიტები)</span><b id="qQ">0</b></div>
+</div>
+<div class="tp" id="tL" role="tabpanel" hidden><ul class="log" id="log"></ul></div>
+</div>
+</aside>
+</main>
+</div>
+<script>
+{
+const W=1000,H=640,TS=10,CAPL=60,CAPK=15,CONT=1000,REVISIT=15;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),g=cv.getContext('2d');
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),sig=x=>1/(1+Math.exp(-x));
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function blob(cx,cy,rx,ry,rot,wob){const p=[];for(let i=0;i<64;i++){const a=i/64*Math.PI*2,r=1+wob*Math.sin(3*a+1)+wob*.5*Math.cos(5*a),x=Math.cos(a)*rx*r,y=Math.sin(a)*ry*r;p.push([cx+x*Math.cos(rot)-y*Math.sin(rot),cy+x*Math.sin(rot)+y*Math.cos(rot)])}return p}
+const LAKES={
+nuri:{n:'ნურიგელის ტბა',mpp:.4,poly:blob(510,330,430,240,.04,.04),dock:[118,360],land:'#5E8A5A',prio:{x:760,y:150,r:80,n:'ტურისტული ნაპირი'},cur:[.012,.006]},
+lisi:{n:'ლისის ტბა',mpp:1.2,poly:blob(500,330,420,240,0,.035),dock:[110,330],land:'#B9A97F',prio:{x:880,y:300,r:70,n:'წყლის გასასვლელი'},cur:[.02,-.004]},
+port:{n:'ბათუმის პორტი',mpp:.6,poly:[[60,150],[940,150],[940,600],[60,600]],dock:[110,560],ship:true,land:'#8E8B84',prio:{x:860,y:520,r:80,n:'მარინა'},cur:[-.015,.01]}};
+const CL={
+bottle:{n:'პლასტმასის ბოთლი',c:'#FF8A5B',cm:25,kg:.035,L:.6,lee:.035,col:1},
+bag:{n:'პარკი',c:'#FFB08A',cm:35,kg:.02,L:1,lee:.025,col:1},
+foam:{n:'პენოპლასტი',c:'#F3F1EB',cm:40,kg:.08,L:3,lee:.045,col:1},
+can:{n:'ლითონის ქილა',c:'#B7C4CE',cm:12,kg:.015,L:.4,lee:.02,col:1},
+tire:{n:'საბურავი',c:'#3A3F46',cm:60,kg:7,L:35,lee:.008,col:1},
+branch:{n:'ტოტი',c:'#8C6A44',cm:70,kg:0,L:0,lee:.02,col:0}};
+const inPoly=(x,y,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[d,e]=p[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c};
+const areaPx=p=>{let s=0;for(let i=0,j=p.length-1;i<p.length;j=i++)s+=(p[j][0]+p[i][0])*(p[j][1]-p[i][1]);return Math.abs(s/2)};
+let L,S,key='nuri',run=true,mult=1,uid=0,logDirty=true,nDr=1,teth=false,two=false,heat=false;
+const fmt=s=>{s=Math.floor(s)%86400;return[s/3600|0,(s/60|0)%60,s%60].map(v=>String(v).padStart(2,'0')).join(':')};
+function log(m){S.log.unshift({t:fmt(S.clock),m});S.log.length=Math.min(S.log.length,30);logDirty=true}
+function bbox(){const xs=L.poly.map(q=>q[0]),ys=L.poly.map(q=>q[1]);return{x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}}
+function randIn(m=20){const b=bbox();for(let k=0;k<500;k++){const x=rnd(b.x0,b.x1),y=rnd(b.y0,b.y1);if(inPoly(x,y,L.poly)&&inPoly(x+m,y,L.poly)&&inPoly(x-m,y,L.poly)&&inPoly(x,y+m,L.poly)&&inPoly(x,y-m,L.poly)&&Math.hypot(x-L.dock[0],y-L.dock[1])>70)return{x,y}}return{x:500,y:330}}
+function pickCls(){const r=Math.random();return r<.38?'bottle':r<.6?'bag':r<.74?'foam':r<.86?'can':r<.93?'branch':'tire'}
+function mkItem(pos,c){c=c||pickCls();const k=CL[c];const sub=c==='tire'?rnd(.6,.85):Math.random()<.1?rnd(.4,.8):rnd(0,.15);
+return{id:++uid,x:pos.x,y:pos.y,c,cm:k.cm*rnd(.8,1.25),kg:k.kg*rnd(.7,1.4),L:k.L*rnd(.7,1.3),sub,lee:k.lee*.6*rnd(.8,1.2)*(1-sub*.6),found:false,cand:false,taken:false,ign:false,obsX:0,obsY:0,obsT:0,lock:false,roll:{},rot:rnd(0,6.28),ft:0,conf:0}}
+// ---------- physics helpers
+const windV=()=>{const a=+$('wa').value*Math.PI/180,s=+$('ws').value;return{x:Math.sin(a)*s,y:-Math.cos(a)*s,s}};
+function current(x,y){const cx=500,cy=330,dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy)||1,m=.03*clamp(d/300,0,1);return{x:L.cur[0]+(-dy/d)*m,y:L.cur[1]+(dx/d)*m}}
+const half=alt=>alt*.765, gsd=alt=>alt*.0377; // m, cm/px  (FOV ~75°, 4056 px)
+function stab(alt,ws,tet){return 1/(1+Math.pow(ws*alt/(tet?800:450),2))}
+function pDet(it,alt,ws,tet){const px=it.cm*(1-it.sub)/gsd(alt);return sig((px-10)/2.5)*stab(alt,ws,tet)}
+// ---------- drones
+function sectors(){const b=bbox(),free=nDr-(teth?1:0),out=[];for(let i=0;i<Math.max(free,0);i++)out.push([b.y0+(b.y1-b.y0)*i/free,b.y0+(b.y1-b.y0)*(i+1)/free]);return out}
+function flyAlt(d){return d.teth?Math.min(+$('alt').value,40):two&&d.mode!=='confirm'?70:+$('alt').value}
+function lanes(sec,alt){const r=half(alt)/L.mpp,step=Math.max(14,2*r*.85),w=[];let flip=false;for(let y=sec[0]+r*.8;y<=sec[1]+1;y+=step){let a=null,b=null;for(let x=0;x<=W;x+=6){if(inPoly(x,y,L.poly)){if(a===null)a=x;b=x}}if(a===null)continue;const rr=[[a+8,y],[b-8,y]];w.push(...(flip?rr.reverse():rr));flip=!flip}if(!w.length)w.push([500,(sec[0]+sec[1])/2]);return w}
+function buildFleet(){const secs=sectors(),old=S.drones||[];S.drones=[];let li=0;
+for(let i=0;i<nDr;i++){const isT=teth&&i===0;const o=old[i]||{x:S.boat.x,y:S.boat.y,bat:100};const d={id:'D'+(i+1),x:o.x,y:o.y,bat:o.bat,teth:isT,mode:isT?'tether':'patrol',wp:0,pass:0,q:[],layer:isT?0:li++};
+if(!isT){d.sec=secs[d.layer];d.path=lanes(d.sec,(two?70:+$('alt').value));let best=0,bd=1e9;d.path.forEach((p,k)=>{const dd=Math.hypot(p[0]-d.x,p[1]-d.y);if(dd<bd){bd=dd;best=k}});d.wp=best}
+S.drones.push(d)}updFleetUI()}
+function dAlt(d){return d.mode==='confirm'?22+d.layer*3:d.teth?Math.min(+$('alt').value,40):(two?70:+$('alt').value)+d.layer*5}
+// ---------- drift model (online learning)
+const M={a:0,cx:0,cy:0,err:.05,hist:[]};
+function predV(){const w=windV();return{x:M.a*w.x+M.cx,y:M.a*w.y+M.cy}}
+function predPos(it,t){const v=predV(),dt=t-it.obsT;return{x:it.obsX+v.x*dt/L.mpp,y:it.obsY+v.y*dt/L.mpp,r:(1.5+M.err*dt)/L.mpp}}
+function observe(it,src){const dt=S.clock-it.obsT;if(it.found&&dt>8&&!it.shore){const w=windV(),vo={x:(it.x-it.obsX)*L.mpp/dt,y:(it.y-it.obsY)*L.mpp/dt},v=predV(),ex=vo.x-v.x,ey=vo.y-v.y,w2=w.x*w.x+w.y*w.y;
+M.a=clamp(M.a+.35*(ex*w.x+ey*w.y)/(w2+1),0,.08);M.cx+=.15*ex;M.cy+=.15*ey;const e=Math.hypot(ex,ey);M.err=M.err*.85+e*.15;S.obsN++}
+it.obsX=it.x;it.obsY=it.y;it.obsT=S.clock}
+// ---------- route planner (QUBO-style annealing)
+function tgts(){return S.items.filter(i=>i.found&&!i.taken&&!i.ign&&CL[i.c].col)}
+function routeLen(start,seq,pos){let l=0,p=start;for(const i of seq){const q=pos[i];l+=Math.hypot(q.x-p.x,q.y-p.y);p=q}return l*L.mpp}
+function cost(start,seq,pos,items){let c=routeLen(start,seq,pos);seq.forEach((i,k)=>{if(items[i].prio)c+=k*12});return c}
+function plan(){const b=S.boat,keep=(b.st==='go'&&b.tg&&!b.tg.taken&&b.tg.found)?b.tg:null,T=tgts().filter(i=>i!==keep);S.q.n=0;if(!T.length){b.plan=keep?[keep]:[];return}
+const room=CAPL-b.L;let cand=T.map(i=>({i,p:predPos(i,S.clock)})).sort((a,c)=>Math.hypot(a.p.x-b.x,a.p.y-b.y)-Math.hypot(c.p.x-b.x,c.p.y-b.y)).slice(0,10);
+let vol=0;cand=cand.filter(o=>{vol+=o.i.L;return vol<=room+1e-6||o===cand[0]});
+const items=cand.map(o=>{o.i.prio=Math.hypot(o.i.x-L.prio.x,o.i.y-L.prio.y)<L.prio.r;return o.i}),pos=cand.map(o=>o.p),n=items.length,start={x:b.x,y:b.y};
+// baseline: detection order (what a simple system does); start the annealer from nearest-neighbour
+const fifo=[...Array(n).keys()].sort((a,c)=>items[a].fT-items[c].fT);const left=[...Array(n).keys()],gr=[];let p=start;while(left.length){let bi=0,bd=1e9;left.forEach((k,j)=>{const d=Math.hypot(pos[k].x-p.x,pos[k].y-p.y);if(d<bd){bd=d;bi=j}});const k=left.splice(bi,1)[0];gr.push(k);p=pos[k]}
+// simulated annealing on permutation (classical stand-in for a quantum annealer)
+let cur=[...fifo],cc=cost(start,cur,pos,items),best=[...cur],bc=cc,T0=60;const QH=[],QS=[];const snap=o=>[start,...o.map(k=>({x:pos[k].x,y:pos[k].y}))];
+for(let it=0;it<2500&&n>2;it++){if(it%50===0)QH.push(cc);if(it%250===0)QS.push(snap(cur));const t=T0*Math.pow(.002,it/2500);const a=Math.random()*n|0,c=Math.random()*n|0;if(a===c)continue;const nx=[...cur];const lo=Math.min(a,c),hi=Math.max(a,c);if(Math.random()<.5){const seg=nx.slice(lo,hi+1).reverse();nx.splice(lo,seg.length,...seg)}else{[nx[a],nx[c]]=[nx[c],nx[a]]}
+const nc=cost(start,nx,pos,items);if(nc<cc||Math.random()<Math.exp((cc-nc)/t)){cur=nx;cc=nc;if(cc<bc){bc=cc;best=[...cur]}}}
+if(cost(start,gr,pos,items)<bc){best=gr;bc=cost(start,gr,pos,items)}QS.push(snap(best));if(n>2){S.qHist=QH;S.qSnaps=QS;S.qAnim=performance.now()}b.plan=best.map(k=>items[k]);if(keep)b.plan.unshift(keep);const gl=routeLen(start,fifo,pos),al=routeLen(start,best,pos);
+S.q={n,g:gl,a:Math.min(al,gl)}}
+// ---------- world reset
+function reset(k){key=k;L=LAKES[k];uid=0;M.a=0;M.cx=0;M.cy=0;M.err=.05;M.hist=[];
+S={items:[],boat:{x:L.dock[0],y:L.dock[1],h:0,st:'dock',L:0,kg:0,plan:[],tg:null,tm:0,idle:0,trail:[],ent:0,flag:0,slowLog:0,sw:null},
+st:{found:0,L:0,kg:0,missed:0,byF:{},byT:{}},log:[],fx:[],comm:[],clock:8*3600,spawn:0,ship:{x:900,y:230},q:{n:0,g:0,a:0},qSaved:0,obsN:0,cont:0,truck:0,mot:[],motT:0,band:{m:0,s:.18},camRec:null,heatG:{},fore:{},foreT:0,replan:0,storm:0,minSep:Infinity,banner:'',ducks:[]};
+const n0=key==='lisi'?34:key==='port'?30:26;for(let i=0;i<n0;i++)S.items.push(mkItem(randIn()));
+for(let i=0;i<2;i++){const p=randIn(30);S.ducks.push({x:p.x,y:p.y,a:rnd(0,6.28),seen:false})}
+for(const i of S.items){i.obsX=i.x;i.obsY=i.y}
+document.querySelectorAll('#lakes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+const ha=areaPx(L.poly)*L.mpp*L.mpp/1e4;S.ha=ha;S.pulses=[];S.trees=[];if(key!=='port'){for(let t=0;t<600&&S.trees.length<(key==='lisi'?30:75);t++){const x=rnd(0,W),y=rnd(0,H);let ok=true;for(let a=0;a<6.28;a+=1.05)if(inPoly(x+Math.cos(a)*34,y+Math.sin(a)*34,L.poly))ok=false;if(ok&&Math.hypot(x-L.dock[0],y-L.dock[1])>70&&!(x<250&&y>H-60))S.trees.push({x,y,r:rnd(9,17)})}}
+buildFleet();log('სისტემა ჩაირთო: '+L.n+', '+ha.toFixed(1)+' ჰა. '+nDr+' დრონი იწყებს დაზვერვას.');renderLog();drawAltChart();setBanner('')}
+function setBanner(t){if(t===S.banner)return;S.banner=t;$('banner').textContent=t;$('banner').classList.toggle('on',!!t)}
+function renderLog(){const ul=$('log');ul.innerHTML='';for(const e of S.log){const li=document.createElement('li'),t=document.createElement('time'),s=document.createElement('span');t.textContent=e.t;s.textContent=e.m;li.append(t,s);ul.append(li)}logDirty=false}
+function moveTo(o,tx,ty,sp,dt){const dx=tx-o.x,dy=ty-o.y,d=Math.hypot(dx,dy);if(d<.5)return true;const s=Math.min(d,sp*dt);o.x+=dx/d*s;o.y+=dy/d*s;o.h=Math.atan2(dy,dx);return d<=sp*dt}
+function detect(d,it,alt,ws){const p=pDet(it,alt,ws,d.teth);const ok=Math.random()<p;return{ok,p}}
+function camRecord(it,alt,p){if(!(alt>0))return;S.camRec={c:it.c,conf:Math.round(100*(.55+.44*p)),px:it.cm*(1-it.sub)/gsd(alt),alt,sub:it.sub,rot:it.rot}}
+function found(it,d,alt,p,src){S.st.byF[it.c]=(S.st.byF[it.c]||0)+1;if(S.pulses)S.pulses.push({x:it.x,y:it.y,a:0,c:CL[it.c].col?'255,200,61':'200,176,138'});it.found=true;it.fT=S.clock;it.cand=false;it.conf=Math.round(100*(.55+.44*p));S.st.found++;it.obsX=it.x;it.obsY=it.y;it.obsT=S.clock;camRecord(it,alt,p);
+if(!CL[it.c].col){it.ign=true;S.fx.push({x:it.x,y:it.y,txt:'ტოტი — ბუნებრივი',ttl:2,c:'#C8B08A'});log('AI: ტოტი ('+it.conf+'%) — ბუნებრივია, არ ვაგროვებთ.');return}
+S.fx.push({x:it.x,y:it.y,txt:CL[it.c].n+' '+it.conf+'%',ttl:2});S.comm.push({x:d?d.x:it.x,y:d?d.y:it.y,ttl:1});
+log((src||(d?d.id:'ნავი'))+': '+CL[it.c].n+' '+it.conf+'%'+(it.sub>.35?' · ნახევრად ჩაძირული ('+Math.round((1-it.sub)*100)+'% ჩანს)':'')+' → კოორდინატი ნავს.');S.replan=Math.min(S.replan,4)}
+// ---------- simulation step (dt in sim seconds)
+function step(dt){S.clock+=dt;const w=windV(),b=S.boat,mpp=L.mpp;
+// litter drift
+for(const i of S.items){if(i.taken)continue;if(i.found)i.ft+=dt;const c=current(i.x,i.y);const vx=(i.lee*w.x+c.x)+gauss()*.004,vy=(i.lee*w.y+c.y)+gauss()*.004;const nx=i.x+vx*dt/mpp,ny=i.y+vy*dt/mpp;if(inPoly(nx,ny,L.poly)){i.x=nx;i.y=ny}else i.shore=1}
+for(const k of S.ducks){k.a+=gauss()*.3*dt;const nx=k.x+Math.cos(k.a)*.4*dt/mpp,ny=k.y+Math.sin(k.a)*.4*dt/mpp;if(inPoly(nx,ny,L.poly)&&inPoly(nx+15,ny,L.poly)&&inPoly(nx-15,ny,L.poly)){k.x=nx;k.y=ny}else k.a+=Math.PI}
+if(L.ship){S.ship.x-=3*dt/mpp;if(S.ship.x<-80)S.ship.x=1080}
+S.spawn+=dt;if(S.spawn>90){S.spawn=0;if(S.items.filter(i=>!i.taken).length<70&&Math.random()<.7){const it=mkItem(randIn());it.obsX=it.x;it.obsY=it.y;S.items.push(it)}}
+// drones
+const grounded=d=>w.s>(d.teth?15:12);let flying=0;
+for(const d of S.drones){const alt=dAlt(d),r=half(alt)/mpp,sp=8/mpp;
+if(d.teth){d.x+=(b.x+10-d.x)*Math.min(1,dt*2);d.y+=(b.y-12-d.y)*Math.min(1,dt*2);d.bat=100;if(grounded(d)){d.mode='ground';continue}d.mode='tether'}
+else if(grounded(d)&&d.mode!=='ground'&&d.mode!=='swap'){d.mode='ground';log(d.id+': ქარი '+w.s+' მ/წ — ფრენა შეჩერდა, ბრუნდება ნავზე.')}
+if(d.mode==='ground'){if(!d.teth){if(moveTo(d,b.x,b.y,sp,dt)){d.x=b.x;d.y=b.y}if(!grounded(d)){d.mode='patrol';log(d.id+': ქარი ჩადგა — ფრენას აგრძელებს.')}}continue}
+if(d.mode==='swap'){d.x=b.x;d.y=b.y;d.tm-=dt;if(d.tm<=0){d.bat=100;d.mode='patrol';log(d.id+': ბატარეა ავტომატურად შეიცვალა ნავზე — უბრუნდება სექტორს.')}continue}
+if(d.mode==='toBoat'){if(moveTo(d,b.x,b.y,sp,dt)){d.mode='swap';d.tm=60;log(d.id+' ნავზე დაჯდა — ბატარეის შეცვლა (60 წმ).')}d.bat=Math.max(0,d.bat-dt*100/1500);continue}
+if(!d.teth){d.bat-=dt*100/1500;if(d.bat<25){d.mode='toBoat';log(d.id+': ბატარეა '+Math.round(d.bat)+'% — მიფრინავს ნავზე შესაცვლელად.');continue}}
+flying++;
+if(d.mode==='patrol'){if(two&&d.q.length){d.mode='confirm';d.cand=d.q.shift()}else{const p=d.path[d.wp%d.path.length];if(moveTo(d,p[0],p[1],sp,dt)){d.wp++;d.pass++}}}
+if(d.mode==='confirm'){const it=d.cand;if(!it||it.taken||it.found){d.mode='patrol';continue}const pp=predPos(it,S.clock);if(moveTo(d,pp.x,pp.y,sp,dt)||Math.hypot(it.x-d.x,it.y-d.y)<half(22)/mpp){const R=detect(d,it,22,w.s);if(R.ok||Math.hypot(it.x-d.x,it.y-d.y)<half(22)/mpp*.6)found(it,d,22,Math.max(R.p,.7),d.id+' (დაეშვა 22 მ-ზე)');else{it.cand=false;S.st.missed++}d.mode='patrol'}continue}
+// look
+for(const it of S.items){if(it.taken)continue;const dd=Math.hypot(it.x-d.x,it.y-d.y);if(dd>r)continue;const key2=d.id+'-'+d.pass+(d.teth?Math.floor(S.clock/6):'');if(it.roll[d.id]===key2)continue;it.roll[d.id]=key2;
+const R=detect(d,it,alt,w.s);
+if(it.found){if(R.ok||R.p>.3){observe(it);if(d.teth)it.lock=true}continue}
+if(it.ign)continue;
+if(two&&!d.teth){if(!it.cand){const px=it.cm*(1-it.sub)/gsd(alt);if(R.ok&&R.p>.85){found(it,d,alt,R.p)}else if(px>=3.5&&Math.random()<.85){it.cand=true;d.q.push(it);S.fx.push({x:it.x,y:it.y,txt:'კანდიდატი?',ttl:1.2,c:'#9DB2C2'})}}continue}
+if(R.ok)found(it,d,alt,R.p)}}
+S.flying=flying;
+// separation
+let ms=Infinity;const fl=S.drones.filter(d=>d.mode==='patrol'||d.mode==='confirm'||d.mode==='tether');for(let i=0;i<fl.length;i++)for(let j=i+1;j<fl.length;j++){const a=fl[i],c=fl[j];const h=Math.hypot(a.x-c.x,a.y-c.y)*mpp,v=Math.abs(dAlt(a)-dAlt(c));ms=Math.min(ms,Math.hypot(h,v))}S.minSep=ms;
+// boat
+boatStep(dt,w);
+// container truck
+if(S.truck>0){S.truck-=dt;if(S.truck<=0){log('მერიის მანქანამ კონტეინერი დაცალა ('+Math.round(S.cont)+' ლ).');S.cont=0}}
+// motor current
+S.motT+=dt;while(S.motT>=1){S.motT-=1;motorSample()}
+// model history
+M.hist.push(M.err);if(M.hist.length>240)M.hist.shift();
+// forecast hotspots every 20 s
+S.foreT+=dt;if(S.foreT>20){S.foreT=0;forecast()}
+// storm triage
+const T=tgts(),vol=T.reduce((s,i)=>s+i.L,0);if(vol>CAPL*1.2)setBanner('დიდი დაბინძურება: ~'+Math.round(vol)+' ლ ნაგავი = '+Math.ceil(vol/CAPL)+' რეისი. ნავი იწყებს „'+L.prio.n+'“-დან; '+(vol>CAPL*3?'შეტყობინება გაეგზავნა მერიის ბრიგადას.':'ბრიგადა ჯერ არ სჭირდება.'));else if(S.banner&&vol<CAPL*.8)setBanner('');
+if(S.pulses){for(const q of S.pulses)q.a+=dt/TS;S.pulses=S.pulses.filter(q=>q.a<1.4)}for(const f of S.fx)f.ttl-=dt/TS;S.fx=S.fx.filter(f=>f.ttl>0);for(const c of S.comm)c.ttl-=dt/TS;S.comm=S.comm.filter(c=>c.ttl>0)}
+function motorSample(){const b=S.boat,sp=b.spd||0,base=1.2+2.2*Math.pow(sp/1.5,2),ent=b.ent?2.2+(S.clock-b.ent)*.08:0,I=base+gauss()*.15+ent,res=I-base;
+const z=(res-S.band.m)/S.band.s,fl=z>3.2;if(!fl){S.band.m=S.band.m*.98+res*.02;S.band.s=Math.max(.08,Math.sqrt(S.band.s*S.band.s*.98+Math.pow(res-S.band.m,2)*.02))}
+S.mot.push({I,lo:base+S.band.m-3*S.band.s,hi:base+S.band.m+3*S.band.s,fl});if(S.mot.length>90)S.mot.shift();
+b.flag=fl?b.flag+1:0;if(b.flag>=3&&b.st!=='unclog'){b.prev=b.st;b.st='unclog';b.tm=6;log('AI ანომალია: ძრავის დენი ნორმაზე მაღალია ('+I.toFixed(1)+' A) — ხრახნზე პარკი დაეხვა. ნავი უკუსვლით იწმენდს.')}}
+function forecast(){const v=predV(),F={};for(const i of S.items){if(i.taken||!CL[i.c].col)continue;let x=i.x,y=i.y;for(let t=0;t<7200;t+=120){const nx=x+v.x*120/L.mpp,ny=y+v.y*120/L.mpp;if(!inPoly(nx,ny,L.poly))break;x=nx;y=ny}const k=(x/40|0)+','+(y/40|0);F[k]=(F[k]||0)+1}S.fore=F}
+function boatStep(dt,w){const b=S.boat,mpp=L.mpp,VMAX=1.5;b.spd=0;
+const go=(tx,ty,v)=>{// duck avoidance
+let ax=tx,ay=ty;for(const k of S.ducks){const d=Math.hypot(k.x-b.x,k.y-b.y)*mpp;if(d<9){if(!k.seen){k.seen=true;log('AI: იხვი ნავის გზაზე — ცოცხალია, ნავი გვერდს უვლის.')}const nx=b.x-k.x,ny=b.y-k.y;ax+=nx*2;ay+=ny*2}}
+const want=Math.atan2(ay-b.y,ax-b.x),dh=((want-(b.h||0)+Math.PI*3)%(Math.PI*2))-Math.PI,dist=Math.hypot(tx-b.x,ty-b.y)*mpp;
+b.h=(b.h||0)+clamp(dh,-.4*dt,.4*dt);const f=Math.max(.2,Math.cos(dh)),vv=Math.min(v,.25+dist*.35);b.vel=(b.vel||0)+clamp(vv*f-(b.vel||0),-.3*dt,.3*dt);
+const st=Math.min(dist,b.vel*dt)/mpp;b.x+=Math.cos(b.h)*st;b.y+=Math.sin(b.h)*st;b.spd=b.vel;return dist<1.2};
+if(b.st==='unclog'){b.tm-=dt;b.spd=.4;b.x-=Math.cos(b.h)*.2*dt/mpp;b.y-=Math.sin(b.h)*.2*dt/mpp;if(b.tm<=0){b.ent=0;b.flag=0;b.st=b.prev||'dock';log('ხრახნი გაიწმინდა — დენი ნორმაშია.')}return}
+for(const o of S.items){if(o.found||o.taken||o.ign)continue;const d=Math.hypot(o.x-b.x,o.y-b.y)*mpp;if(o.sub>.3&&d<12)found(o,null,0,.9,'ნავის სონარი');else if(d<8&&Math.random()<.5*dt)found(o,null,0,.85,'ნავის კამერა')}
+const T=tgts();S.replan-=dt;
+if((b.st==='dock'||b.st==='sweep'||b.st==='go')&&T.length&&S.replan<=0&&b.L<CAPL*.9){plan();S.replan=1e9;if(b.plan.length){if(b.st!=='go')log('QUBO მარშრუტი: '+b.plan.length+' ნაგავი რიგში, გზა '+Math.round(S.q.a)+' მ (უბრალოდ — '+Math.round(S.q.g)+' მ).');if(b.st!=='go'||!b.tg||b.tg.taken||!b.tg.found){b.tg=b.plan[0];b.lostT=0}b.st='go'}}
+if(b.st==='dock'){b.idle+=dt;if(!T.length&&teth&&S.drones.some(d=>d.teth)&&b.idle>20){b.st='sweep';b.sw={path:lanes([bbox().y0,bbox().y1],30),wp:0};log('ნავი კაბელიანი დრონით ტბას თავად ათვალიერებს.')}return}
+if(b.st==='sweep'){const p=b.sw.path[b.sw.wp%b.sw.path.length];if(go(p[0],p[1],VMAX))b.sw.wp++;if(b.sw.wp>b.sw.path.length){b.st='ret'}trail(dt);return}
+if(b.st==='go'){let t=b.tg;if(!t||t.taken||t.ign||!t.found){b.plan=b.plan.filter(i=>!i.taken&&i.found);b.tg=t=b.plan[0];if(!t){S.replan=0;b.st=T.length?'go':'ret';if(!T.length)return;plan();b.tg=t=b.plan[0];if(!t){b.st='ret';return}}}
+const dTrue=Math.hypot(t.x-b.x,t.y-b.y)*mpp;
+// boat camera / sonar lock
+const ang=Math.abs(((Math.atan2(t.y-b.y,t.x-b.x)-(b.h||0))+Math.PI*3)%(Math.PI*2)-Math.PI);
+if(!t.lock&&((dTrue<15&&ang<.75)||dTrue<5)){t.lock=true;observe(t);S.fx.push({x:t.x,y:t.y,txt:t.sub>.35?'სონარი: ხედავს':'ნავის კამერა: ხედავს',ttl:1.2,c:'#5FC59A'})}
+let tx,ty;if(t.lock){tx=t.x;ty=t.y;observe(t)}else{const pp=predPos(t,S.clock+dTrue/VMAX);tx=pp.x;ty=pp.y}
+const dGoal=Math.hypot(tx-b.x,ty-b.y)*mpp,v=dGoal<8?.5:VMAX;
+if(v<1&&b.slowLog!==t.id){b.slowLog=t.id;}
+// wake pushes nearby litter
+if(v>1)for(const o of S.items){if(o.taken||o===t)continue;const d=Math.hypot(o.x-b.x,o.y-b.y)*mpp;if(d<6&&d>.1){const u=d/mpp;o.x+=(o.x-b.x)/u*.25*dt/mpp;o.y+=(o.y-b.y)/u*.25*dt/mpp}}
+go(tx,ty,v);trail(dt);
+if(t.lock&&dTrue<2.2){b.st='pick';b.vel=0;b.tm=t.c==='tire'?14:4}
+else if(!t.lock&&dGoal<2){b.lostT=(b.lostT||0)+dt;if(b.lostT>6){t.found=false;t.lock=false;t.roll={};S.st.found--;S.st.byF[t.c]--;S.st.missed++;b.lostT=0;log('ნაგავი პროგნოზირებულ ადგილას არ დახვდა — ქარმა გადაიტანა. დრონი ხელახლა ეძებს.');S.replan=0;b.plan=b.plan.filter(i=>i!==t);b.tg=b.plan[0]}}
+return}
+if(b.st==='pick'){b.tm-=dt;b.spd=.3;if(b.tm<=0){const t=b.tg;t.taken=true;S.st.byT[t.c]=(S.st.byT[t.c]||0)+1;b.L+=t.L;b.kg+=t.kg;S.fx.push({x:t.x,y:t.y,txt:'+'+t.L.toFixed(1)+' ლ',ttl:1.4,c:'#5FC59A'});
+log('ნავმა აიღო: '+CL[t.c].n+(t.c==='tire'?' (ამწე, '+t.kg.toFixed(1)+' კგ)':'')+'. კალათა: '+Math.round(b.L)+'/'+CAPL+' ლ.');
+if(t.c==='bag'&&Math.random()<.35&&!b.ent)b.ent=S.clock;
+b.plan=b.plan.filter(i=>i!==t);if(b.L>=CAPL*.9||b.kg>=CAPK*.9){b.st='ret';log('კალათა სავსეა — ნავი ნავსადგურში ბრუნდება ჩამოსაცლელად.')}else{b.st='go';b.tg=b.plan[0];if(!b.tg)S.replan=0}}return}
+if(b.st==='ret'){if(go(L.dock[0],L.dock[1],VMAX)){if(b.L>0){b.st='unload';b.tm=20}else{b.st='dock';b.idle=0}}trail(dt);return}
+if(b.st==='unload'){b.tm-=dt;if(b.tm<=0){S.st.L+=b.L;S.st.kg+=b.kg;S.cont+=b.L;log('ჩამოიცალა '+b.L.toFixed(1)+' ლ → კონტეინერი '+Math.round(S.cont)+'/'+CONT+' ლ.');b.L=0;b.kg=0;b.st='dock';b.idle=0;
+if(S.cont>=CONT*.8&&S.truck<=0){S.truck=300;log('კონტეინერი 80%-ზე მეტადაა სავსე — მერიის დასუფთავების სამსახურს შეტყობინება გაეგზავნა.')}}return}}
+function trail(dt){const b=S.boat;b.tt=(b.tt||0)+dt;if(b.tt>1.5){b.tt=0;b.trail.push({x:b.x,y:b.y,a:1})}for(const p of b.trail)p.a-=dt*.04;b.trail=b.trail.filter(p=>p.a>0)}
+// ---------- drawing
+let k=1;const dpr=()=>window.devicePixelRatio||1;
+function fit(){const r=dpr(),w=cv.clientWidth;if(!w)return;cv.width=Math.round(w*r);cv.height=Math.round(w*.64*r);k=cv.width/W}
+new ResizeObserver(fit).observe(cv);
+function poly(p){g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath()}
+const css=()=>k/dpr();
+function pill(x,y,t,bg,fg){const fs=Math.max(12,11/css());g.font='700 '+fs+'px "Noto Sans Georgian",sans-serif';const tw=g.measureText(t).width,pw=tw+18,ph=fs+10;let lx=clamp(x-pw/2,6,W-pw-6),ly=clamp(y-ph,6,H-ph-6);g.fillStyle=bg;g.beginPath();g.roundRect(lx,ly,pw,ph,ph/2);g.fill();g.fillStyle=fg;g.fillText(t,lx+9,ly+fs+1)}
+function litter(i,r,ctx){ctx=ctx||g;ctx.save();ctx.translate(i.x,i.y);ctx.rotate(i.rot);const c=CL[i.c].c;ctx.lineWidth=2.5;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.fillStyle=c;
+if(i.c==='bottle'){ctx.beginPath();ctx.roundRect(-r,-r*.42,r*2,r*.84,r*.4);ctx.fill();ctx.stroke();ctx.fillStyle='#2BA89C';ctx.fillRect(r*.9,-r*.22,r*.45,r*.44)}
+else if(i.c==='bag'){ctx.beginPath();ctx.moveTo(-r,-r*.6);ctx.quadraticCurveTo(0,-r*1.1,r,-r*.5);ctx.quadraticCurveTo(r*1.1,r*.6,0,r*.8);ctx.quadraticCurveTo(-r*1.2,r*.5,-r,-r*.6);ctx.fill();ctx.stroke()}
+else if(i.c==='foam'){ctx.beginPath();ctx.rect(-r*.9,-r*.6,r*1.8,r*1.2);ctx.fill();ctx.stroke()}
+else if(i.c==='can'){ctx.beginPath();ctx.roundRect(-r*.8,-r*.45,r*1.6,r*.9,r*.2);ctx.fill();ctx.stroke()}
+else if(i.c==='tire'){ctx.beginPath();ctx.arc(0,0,r*1.1,0,7);ctx.fill();ctx.strokeStyle='#9DB2C2';ctx.stroke();ctx.fillStyle='rgba(30,90,110,1)';ctx.beginPath();ctx.arc(0,0,r*.5,0,7);ctx.fill()}
+else{ctx.strokeStyle=c;ctx.lineWidth=r*.45;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-r*1.4,0);ctx.lineTo(r*1.4,0);ctx.moveTo(0,0);ctx.lineTo(r*.6,-r*.7);ctx.stroke()}ctx.restore()}
+function draw(){g.setTransform(k,0,0,k,0,0);const b=S.boat;
+g.fillStyle=L.land;g.fillRect(0,0,W,H);g.fillStyle='rgba(255,255,255,.035)';for(let i=0;i<40;i++){g.beginPath();g.arc((i*137)%W,(i*89)%H,16+(i%5)*8,0,7);g.fill()}
+const tc=key==='lisi'?['#8C9461','#A9AF7A']:['#3F7048','#5A9061'];for(const t of S.trees){g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.arc(t.x+4,t.y+5,t.r,0,7);g.fill();g.fillStyle=tc[0];g.beginPath();g.arc(t.x,t.y,t.r,0,7);g.fill();g.fillStyle=tc[1];g.beginPath();g.arc(t.x-t.r*.3,t.y-t.r*.3,t.r*.55,0,7);g.fill()}
+if(key==='port'){g.fillStyle='#6F6C66';g.fillRect(0,0,W,150);g.fillStyle='#5A5853';for(let x=120;x<900;x+=170)g.fillRect(x,30,60,100);g.fillStyle='#C94F2C';for(let x=130;x<900;x+=170)g.fillRect(x,52,40,10)}
+poly(L.poly);g.lineWidth=18;g.strokeStyle='#D9C99A';g.lineJoin='round';g.stroke();const gr=g.createRadialGradient(500,320,30,500,330,560);gr.addColorStop(0,'#3AAFC2');gr.addColorStop(.55,'#1E7790');gr.addColorStop(1,'#12485D');g.fillStyle=gr;g.fill();
+g.save();poly(L.poly);g.clip();g.lineWidth=34;g.strokeStyle='rgba(8,30,40,.18)';poly(L.poly);g.stroke();g.lineWidth=8;g.strokeStyle='rgba(255,255,255,.10)';g.stroke();
+g.strokeStyle='rgba(255,255,255,.06)';g.lineWidth=2;const ph=(S.clock/4)%80;for(let y=-20;y<H;y+=56)for(let x=-80;x<W;x+=150){const yo=y+((x*7)%30);g.beginPath();g.moveTo(x+ph,yo);g.quadraticCurveTo(x+ph+18,yo-5,x+ph+36,yo);g.stroke()}
+for(let i=0;i<22;i++){const gx=120+(i*173)%760,gy=110+(i*97)%420;const a=.5+.5*Math.sin(S.clock*.12+i*1.7);g.fillStyle='rgba(255,255,255,'+(a*.18)+')';g.beginPath();g.ellipse(gx,gy,10+a*8,1.6,0,0,7);g.fill()}
+g.setLineDash([3,12]);g.lineDashOffset=-S.clock*.4;g.lineWidth=3;g.strokeStyle='rgba(255,255,255,.35)';poly(L.poly);g.stroke();g.setLineDash([]);g.lineDashOffset=0;
+if(heat){for(const kk in S.fore){const[cx,cy]=kk.split(',').map(Number);const gg=g.createRadialGradient(cx*40+20,cy*40+20,2,cx*40+20,cy*40+20,40);gg.addColorStop(0,'rgba(255,93,108,'+Math.min(.5,.18+S.fore[kk]*.08)+')');gg.addColorStop(1,'rgba(255,93,108,0)');g.fillStyle=gg;g.fillRect(cx*40-20,cy*40-20,80,80)}}
+const free=S.drones.filter(d=>!d.teth);if(free.length>1)for(const d of free.slice(0,-1)){g.strokeStyle='rgba(255,255,255,.16)';g.setLineDash([6,10]);g.lineWidth=1.5;g.beginPath();g.moveTo(0,d.sec[1]);g.lineTo(W,d.sec[1]);g.stroke();g.setLineDash([])}
+g.restore();
+const P=L.prio;g.fillStyle='rgba(255,200,61,.07)';g.beginPath();g.arc(P.x,P.y,P.r,0,7);g.fill();g.strokeStyle='rgba(255,200,61,.45)';g.lineWidth=1.5;g.setLineDash([5,6]);g.stroke();g.setLineDash([]);
+g.font='600 13px "Noto Sans Georgian",sans-serif';g.textAlign='center';g.fillStyle='rgba(255,230,160,.9)';g.fillText(P.n,P.x,P.y-P.r+18);g.textAlign='start';
+const D=L.dock;g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.roundRect(D[0]-34,D[1]-11,72,30,8);g.fill();g.fillStyle='#E9E4D6';g.beginPath();g.roundRect(D[0]-36,D[1]-15,72,30,8);g.fill();
+g.fillStyle='#2D5D8A';g.fillRect(D[0]+2,D[1]-11,30,22);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;for(let k2=0;k2<3;k2++){g.beginPath();g.moveTo(D[0]+2+k2*10,D[1]-11);g.lineTo(D[0]+2+k2*10,D[1]+11);g.stroke()}
+g.fillStyle='#35574A';g.fillRect(D[0]-30,D[1]-11,24,22);const cf=Math.min(1,S.cont/CONT);g.fillStyle='#5FC59A';g.fillRect(D[0]-30,D[1]+11-22*cf,24,22*cf);
+g.font='600 13px "Noto Sans Georgian",sans-serif';g.textAlign='center';g.fillStyle='#F3F1EB';g.fillText("ნავსადგური",D[0],D[1]+42);g.textAlign='start';
+if(L.ship){const s=S.ship;g.fillStyle='#3B4652';g.beginPath();g.roundRect(s.x-70,s.y-16,140,32,14);g.fill();g.fillStyle='#D9DEE3';g.fillRect(s.x+20,s.y-11,30,22)}
+for(const p of b.trail){g.fillStyle='rgba(255,255,255,'+(p.a*.16)+')';g.beginPath();g.arc(p.x,p.y,4*p.a+1.5,0,7);g.fill()}
+if(S.qSnaps&&b.st==='go'){const el=performance.now()-S.qAnim;if(el<2200){const k2=Math.min(S.qSnaps.length-1,Math.floor(el/2200*S.qSnaps.length)),sn=S.qSnaps[k2];g.strokeStyle='rgba(183,156,255,.55)';g.lineWidth=2;g.beginPath();sn.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.stroke();pill(sn[0].x,sn[0].y-26,'კვანტური ანილინგი · ცდა '+(k2+1)+'/'+S.qSnaps.length,'#B79CFF','#0B1A26')}}
+const near=b.st==='go'?b.plan.slice(0,3):[];
+if(near.length){g.strokeStyle='rgba(183,156,255,.75)';g.lineWidth=2.5;g.setLineDash([8,7]);g.beginPath();g.moveTo(b.x,b.y);for(const i of near){const p=i.lock?i:predPos(i,S.clock);g.lineTo(p.x,p.y)}g.stroke();g.setLineDash([]);
+near.forEach((i,n)=>{const p=i.lock?i:predPos(i,S.clock);if(!i.lock){g.fillStyle='rgba(183,156,255,.10)';g.beginPath();g.arc(p.x,p.y,Math.min(p.r,60),0,7);g.fill()}g.fillStyle='#B79CFF';g.beginPath();g.arc(p.x+13,p.y-13,9,0,7);g.fill();g.fillStyle='#0B1A26';g.font='800 12px "Noto Sans Georgian",sans-serif';g.textAlign='center';g.fillText(n+1,p.x+13,p.y-9);g.textAlign='start'})}
+for(const i of S.items){if(i.taken)continue;const r=Math.max(4,clamp(i.cm/L.mpp/12,3,9));
+const vis=1-i.sub*.75;if(i.found&&!i.ign){g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.ellipse(i.x+2,i.y+3,r*1.1,r*.6,0,0,7);g.fill()}const ro=i.rot;i.rot=ro+Math.sin(S.clock*.25+i.id)*.18;g.globalAlpha=(i.found?1:.35)*vis*(i.ign?.6:1);litter(i,r);g.globalAlpha=1;i.rot=ro;
+if(i.found&&!i.ign){if(i.sub>.35){g.strokeStyle='rgba(183,196,206,.6)';g.setLineDash([3,4]);g.lineWidth=1.5;g.beginPath();g.arc(i.x,i.y,r+5,0,7);g.stroke();g.setLineDash([])}
+const pr=r+7+2*Math.sin(i.ft*.5);g.strokeStyle=i.lock?'rgba(95,197,154,.95)':'rgba(255,200,61,.85)';g.lineWidth=2;g.beginPath();g.arc(i.x,i.y,pr,0,7);g.stroke()}
+if(i.cand){g.strokeStyle='rgba(157,178,194,.8)';g.lineWidth=1.5;g.setLineDash([3,4]);g.beginPath();g.arc(i.x,i.y,r+9,0,7);g.stroke();g.setLineDash([])}}
+for(const kd of S.ducks){g.fillStyle='#F3F1EB';g.beginPath();g.ellipse(kd.x,kd.y,8,5,kd.a,0,7);g.fill();g.fillStyle='#3E7D4E';g.beginPath();g.arc(kd.x+Math.cos(kd.a)*7,kd.y+Math.sin(kd.a)*7,3.5,0,7);g.fill()}
+g.save();g.translate(b.x,b.y);g.rotate(b.h||0);
+if(b.spd>.8){g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=2;g.beginPath();g.moveTo(-20,-10);g.lineTo(-46,-24);g.moveTo(-20,10);g.lineTo(-46,24);g.stroke()}
+g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.roundRect(-19,-11,44,26,8);g.fill();
+g.fillStyle='#F3F1EB';g.beginPath();g.roundRect(-22,-14,46,8,4);g.fill();g.beginPath();g.roundRect(-22,6,46,8,4);g.fill();
+g.fillStyle='#FFC83D';g.beginPath();g.roundRect(-14,-9,24,18,4);g.fill();g.fillStyle='#0B1A26';g.fillRect(-11,-6,18,12);g.fillStyle='#FF8A5B';g.fillRect(-11,-6,18*Math.min(1,b.L/CAPL),12);
+g.strokeStyle='#B7C4CE';g.lineWidth=2;g.beginPath();g.moveTo(24,-12);g.lineTo(32,-8);g.lineTo(32,8);g.lineTo(24,12);g.stroke();g.restore();
+if(b.st==='unclog'){g.strokeStyle='#FF5D6C';g.lineWidth=3;g.beginPath();g.arc(b.x,b.y,20+(S.clock*4)%14,0,7);g.stroke()}
+for(const c of S.comm){g.strokeStyle='rgba(79,209,197,'+(c.ttl*.6)+')';g.lineWidth=1.5;g.setLineDash([3,7]);g.beginPath();g.moveTo(c.x,c.y);g.lineTo(b.x,b.y);g.stroke();g.setLineDash([])}
+for(const d of S.drones){const alt=dAlt(d),r=half(alt)/L.mpp;const air=d.mode==='patrol'||d.mode==='confirm'||d.mode==='tether'||d.mode==='toBoat';
+if(d.teth&&d.mode!=='ground'){g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1.5;g.beginPath();g.moveTo(b.x,b.y);g.quadraticCurveTo((b.x+d.x)/2+8,(b.y+d.y)/2+10,d.x,d.y);g.stroke()}
+if(air&&d.mode!=='toBoat'){const cf2=d.mode==='confirm';g.fillStyle=cf2?'rgba(255,200,61,.08)':'rgba(79,209,197,.07)';g.strokeStyle=cf2?'rgba(255,200,61,.5)':'rgba(79,209,197,.35)';g.lineWidth=1.5;g.beginPath();g.roundRect(d.x-r,d.y-r,2*r,2*r,6);g.fill();g.stroke();if(!cf2){const sy=d.y-r+((S.clock*.35+d.layer*.3)%1)*2*r;const lg=g.createLinearGradient(0,sy-10,0,sy+2);lg.addColorStop(0,'rgba(79,209,197,0)');lg.addColorStop(1,'rgba(79,209,197,.45)');g.fillStyle=lg;g.fillRect(d.x-r+2,sy-10,2*r-4,12)}}
+if(d.mode==='swap'||(d.mode==='ground'&&!d.teth))continue;
+g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(d.x+10,d.y+14,14,7,0,0,7);g.fill();
+g.save();g.translate(d.x,d.y);g.strokeStyle='#F3F1EB';g.lineWidth=3.5;g.beginPath();g.moveTo(-10,-10);g.lineTo(10,10);g.moveTo(10,-10);g.lineTo(-10,10);g.stroke();const sp=S.clock*2;
+for(const[a,c]of[[-10,-10],[10,10],[10,-10],[-10,10]]){g.save();g.translate(a,c);g.rotate(sp);g.fillStyle='rgba(243,241,235,.7)';g.beginPath();g.ellipse(0,0,7,2.2,0,0,7);g.fill();g.restore()}
+g.fillStyle=d.teth?'#FFC83D':'#4FD1C5';g.beginPath();g.roundRect(-6,-6,12,12,3);g.fill();g.restore();
+g.font='700 12px "Noto Sans Georgian",sans-serif';g.textAlign='center';g.fillStyle='rgba(11,26,38,.7)';g.fillText(d.id+' · '+Math.round(alt)+' მ',d.x+1,d.y-17);g.fillStyle='#F3F1EB';g.fillText(d.id+' · '+Math.round(alt)+' მ',d.x,d.y-18);g.textAlign='start'}
+for(const q of S.pulses||[]){g.strokeStyle='rgba('+q.c+','+Math.max(0,1-q.a/1.4)+')';g.lineWidth=3;g.beginPath();g.arc(q.x,q.y,8+q.a*34,0,7);g.stroke()}
+{const vg=g.createRadialGradient(500,320,260,500,320,640);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(5,14,22,.35)');g.fillStyle=vg;g.fillRect(0,0,W,H)}
+for(const f of S.fx.slice(-3))pill(f.x,f.y-16,f.txt,f.c||'#FFC83D','#0B1A26');
+// wind box
+const w=windV();g.fillStyle='rgba(11,26,38,.8)';g.beginPath();g.roundRect(W-118,H-110,102,94,14);g.fill();if(w.s>0){g.save();g.translate(W-67,H-70);g.rotate(Math.atan2(w.y,w.x));g.strokeStyle='#F3F1EB';g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(-20,0);g.lineTo(20,0);g.moveTo(9,-10);g.lineTo(20,0);g.lineTo(9,10);g.stroke();g.restore()}
+g.font='600 '+Math.max(13,11/css())+'px "Noto Sans Georgian",sans-serif';g.fillStyle='#9DB2C2';g.textAlign='center';g.fillText('ქარი '+w.s+' მ/წ',W-67,H-28);g.textAlign='start';
+g.fillStyle='rgba(11,26,38,.75)';g.beginPath();g.roundRect(16,H-46,214,32,10);g.fill();g.fillStyle='#D6DEEA';g.fillText(S.ha.toFixed(1)+' ჰა · 1 px = '+L.mpp+' მ · '+fmt(S.clock),24,H-24)}
+// ---------- side charts
+function camHud(x,R){x.strokeStyle='rgba(243,241,235,.85)';x.lineWidth=4;const C=[[18,18,1,1],[622,18,-1,1],[18,242,1,-1],[622,242,-1,-1]];for(const[a,b,sx,sy]of C){x.beginPath();x.moveTo(a,b+sy*30);x.lineTo(a,b);x.lineTo(a+sx*30,b);x.stroke()}
+if(Math.floor(performance.now()/600)%2){x.fillStyle='#FF5D6C';x.beginPath();x.arc(44,42,7,0,7);x.fill()}x.fillStyle='#F3F1EB';x.font='700 18px "Noto Sans Georgian",sans-serif';x.fillText('REC',58,48);x.textAlign='right';x.fillText(fmt(S.clock)+' · '+Math.round(R.alt)+' მ',600,210);x.textAlign='start';
+x.fillStyle='rgba(255,255,255,.18)';x.fillRect(40,222,560,8);x.fillStyle='#FFC83D';x.fillRect(40,222,560*R.conf/100,8)}
+function drawCam(){const c=$('cam'),x=c.getContext('2d'),R=S.camRec;x.fillStyle='#1A5F74';x.fillRect(0,0,640,260);x.strokeStyle='rgba(255,255,255,.08)';x.lineWidth=3;for(let y=10;y<300;y+=28){x.beginPath();x.moveTo(0,y);for(let xx=0;xx<=640;xx+=40)x.lineTo(xx,y+Math.sin((xx+S.clock*3+y)/30)*4);x.stroke()}
+if(!R){x.fillStyle='#9DB2C2';x.font='600 26px "Noto Sans Georgian",sans-serif';x.textAlign='center';x.fillText('კადრი გამოჩნდება პირველ ამოცნობაზე',320,140);x.textAlign='start';$('camL').textContent='ჯერ არაფერი';$('camR').textContent='';return}
+// pixelate: render the item at its true pixel size, then upscale
+const px=Math.max(2,Math.round(R.px)),scale=Math.min(8,85/px),off=document.createElement('canvas');off.width=off.height=px*2;const o=off.getContext('2d');o.fillStyle='#1A5F74';o.fillRect(0,0,px*2,px*2);
+const it={x:px,y:px,rot:R.rot,c:R.c};o.globalAlpha=1-R.sub*.6;litter(it,px*.45,o);
+if(R.sub>.35){o.fillStyle='rgba(26,95,116,'+(R.sub*.7)+')';o.fillRect(0,px*(1.05-R.sub*.4),px*2,px*2)}
+x.imageSmoothingEnabled=false;const sz=px*2*scale;x.drawImage(off,320-sz/2,125-sz/2,sz,sz);
+x.strokeStyle='#FFC83D';x.lineWidth=4;x.strokeRect(320-px*scale*1.05,125-px*scale*1.05,px*scale*2.1,px*scale*2.1);
+x.fillStyle='#FFC83D';x.font='800 22px "Noto Sans Georgian",sans-serif';const lab=CL[R.c].n+' '+(R.conf/100).toFixed(2);const tw=x.measureText(lab).width;x.fillRect(320-px*scale*1.05,125-px*scale*1.05-34,tw+16,32);x.fillStyle='#0B1A26';x.fillText(lab,320-px*scale*1.05+8,125-px*scale*1.05-10);
+camHud(x,R);$('camL').textContent=Math.round(R.px)+' px · '+Math.round(R.alt)+' მ სიმაღლე'+(R.sub>.35?' · ნახევრად ჩაძირული':'');$('camR').textContent='YOLO-nano'}
+function altCurve(){const w=windV(),items=S.items.filter(i=>!i.taken&&CL[i.c].col),free=Math.max(1,S.drones.filter(d=>!d.teth).length),A=S.ha*1e4,out=[];
+for(let a=10;a<=120;a+=2){let rec=0;for(const i of items)rec+=pDet(i,a,w.s,false);rec/=Math.max(1,items.length);const t=A/(2*half(a)*.85*8)/free/60;const eff=rec-.025*t;out.push({a,rec,t,eff})}return out}
+function drawAltChart(){const c=$('altc'),x=c.getContext('2d'),C=altCurve(),cur=+$('alt').value;x.fillStyle='#0E2131';x.fillRect(0,0,640,260);
+const X=a=>40+(a-10)/110*580,Y=v=>220-v*190;x.strokeStyle='#24405A';x.lineWidth=1;for(let v=0;v<=1;v+=.25){x.beginPath();x.moveTo(40,Y(v));x.lineTo(620,Y(v));x.stroke()}
+const tmax=Math.max(...C.map(o=>o.t));x.lineWidth=4;x.strokeStyle='#FFC83D';x.beginPath();C.forEach((o,i)=>{const y=Y(Math.min(1,o.t/Math.max(tmax,REVISIT*1.2)));i?x.lineTo(X(o.a),y):x.moveTo(X(o.a),y)});x.stroke();
+x.strokeStyle='#4FD1C5';x.beginPath();C.forEach((o,i)=>i?x.lineTo(X(o.a),Y(o.rec)):x.moveTo(X(o.a),Y(o.rec)));x.stroke();
+const best=C.reduce((m,o)=>o.eff>m.eff?o:m,C[0]);S.optA=best.a;x.strokeStyle='#B79CFF';x.setLineDash([6,6]);x.lineWidth=3;x.beginPath();x.moveTo(X(best.a),20);x.lineTo(X(best.a),220);x.stroke();x.setLineDash([]);
+x.strokeStyle='#F3F1EB';x.lineWidth=3;x.beginPath();x.moveTo(X(cur),20);x.lineTo(X(cur),220);x.stroke();
+x.fillStyle='rgba(14,33,49,.85)';x.fillRect(44,14,560,34);x.font='600 20px "Noto Sans Georgian",sans-serif';x.fillStyle='#4FD1C5';x.fillText('AI პოულობს %',52,38);x.fillStyle='#FFC83D';x.fillText('სკანის დრო',230,38);x.fillStyle='#B79CFF';x.fillText('ოპტიმუმი',390,38);x.fillStyle='#F3F1EB';x.fillText('ახლა',520,38);
+x.fillStyle='#9DB2C2';x.font='18px "Noto Sans Georgian",sans-serif';for(const a of[10,40,80,120])x.fillText(a+' მ',X(a)-14,250);
+const o=C.find(o=>o.a>=cur)||C[C.length-1];const bot=25*100/gsd(cur)/100;
+$('gsd').textContent=gsd(cur).toFixed(1)+' სმ';$('bpx').textContent=Math.round(25/gsd(cur))+' px'+(25/gsd(cur)<10?' — მცირეა':'');$('scanT').textContent=o.t.toFixed(1)+' წთ · '+free()+' დრონი';$('optT').textContent=best.a+' მ ('+Math.round(best.rec*100)+'%)'}
+const free=()=>Math.max(1,S.drones.filter(d=>!d.teth).length);
+function drawLine(id,arr,fn,color,band){const c=$(id),x=c.getContext('2d');x.fillStyle='#0E2131';x.fillRect(0,0,640,150);if(arr.length<2)return;const vals=arr.map(fn);let lo=Math.min(...vals,...(band?arr.map(o=>o.lo):[])),hi=Math.max(...vals,...(band?arr.map(o=>o.hi):[]));if(hi-lo<1e-6)hi=lo+1;const X=i=>10+i/(arr.length-1)*620,Y=v=>135-(v-lo)/(hi-lo)*120;
+if(band){x.fillStyle='rgba(79,209,197,.16)';x.beginPath();arr.forEach((o,i)=>i?x.lineTo(X(i),Y(o.hi)):x.moveTo(X(i),Y(o.hi)));for(let i=arr.length-1;i>=0;i--)x.lineTo(X(i),Y(arr[i].lo));x.closePath();x.fill()}
+x.strokeStyle=color;x.lineWidth=3;x.beginPath();vals.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();
+if(band)arr.forEach((o,i)=>{if(o.fl){x.fillStyle='#FF5D6C';x.beginPath();x.arc(X(i),Y(o.I),6,0,7);x.fill()}})}
+function updFleetUI(){const fr=S.drones.filter(d=>!d.teth);$('layers').textContent=S.drones.map(d=>d.id+' '+(d.teth?'კაბელი':dAlt(d)+' მ')).join(' · ');
+const need=Math.max(1,Math.ceil((S.ha*1e4/(2*half(+$('alt').value)*.85*8)/60)/REVISIT));$('rec').textContent=need+' თავისუფალი'+(S.ha<10?' + კაბელიანი':'')}
+let lastPh='',frame=0;
+function phase(){const b=S.boat;if(b.st==='pick'||b.st==='unload'||b.st==='ret')return[4,b.st==='unload'?'ნავი ნაგავს ნავსადგურის კონტეინერში ცლის':b.st==='ret'?'ნავი ნავსადგურში ბრუნდება':'ნავი ნაგავს კალათაში იღებს'];
+if(b.st==='unclog')return[4,'ანომალია: ნავი ხრახნს იწმენდს'];if(b.st==='go')return[3,'ნავი მიდის QUBO-ს რიგით — ქარის პროგნოზის გათვალისწინებით'];
+if(tgts().length)return[2,'AI-მ ნაგავი იპოვა — მარშრუტი ითვლება'];if(b.st==='sweep')return[1,'ნავი კაბელიანი დრონით ტბას ათვალიერებს'];
+return[1,S.flying?'დრონები ზვერავენ ტბას':'დრონები ნავზე არიან']}
+function ui(){const b=S.boat;frame++;
+$('kFound').textContent=S.st.found;$('kKg').textContent=Math.round(S.st.L);$('kLeft').textContent=S.items.filter(i=>!i.taken&&CL[i.c].col).length;
+const vis=S.items.filter(i=>CL[i.c].col&&(i.found||i.taken)).length,all=S.items.filter(i=>CL[i.c].col).length;$('kRec').textContent=Math.round(100*vis/Math.max(1,all))+'%';
+$('mL').textContent=b.L.toFixed(1)+' / '+CAPL+' ლ';$('bL').style.width=Math.min(100,b.L/CAPL*100)+'%';$('mK').textContent=b.kg.toFixed(1)+' / '+CAPK+' კგ';$('bK').style.width=Math.min(100,b.kg/CAPK*100)+'%';
+$('mC').textContent=Math.round(S.cont)+' / '+CONT+' ლ'+(S.truck>0?' · მანქანა გზაშია':'');$('bC').style.width=Math.min(100,S.cont/CONT*100)+'%';
+$('qN').textContent=S.q.n;$('qQ').textContent=S.q.n*S.q.n;$('qG').textContent=S.q.n?Math.round(S.q.g)+' მ':'—';$('qA').textContent=S.q.n?Math.round(S.q.a)+' მ':'—';
+$('qS').innerHTML=S.q.n>2?'ოპტიმიზაციამ გზა შეამოკლა <b>'+Math.max(0,Math.round(100*(1-S.q.a/Math.max(1,S.q.g))))+'%</b>-ით':'დაზოგილი გზა გამოჩნდება, როცა 3+ ნაგავი იქნება რიგში.';
+$('dA').textContent=(M.a*100).toFixed(1)+'% ქარის სიჩქარის';$('dC').textContent=Math.hypot(M.cx,M.cy).toFixed(3)+' მ/წ';$('dE').textContent=(M.err*60).toFixed(1)+' მ · '+S.obsN+' დაკვირვება';
+const ms=S.minSep;$('sep').textContent=isFinite(ms)?Math.round(ms)+' მ':'—';$('sep').className=isFinite(ms)&&ms<8?'bad':'';
+const w=windV();$('fly').textContent=w.s>12?(teth?'მხოლოდ კაბელიანი':'შეჩერებულია: ქარი'):w.s>8?'ფრთხილად: ქარი':'ნორმა';$('fly').className=w.s>12?'bad':w.s>8?'':'okb';
+const an=b.st==='unclog'||b.flag>0;$('motS').textContent=an?'ანომალია: დაეხვა':'ნორმა';$('motS').className=an?'bad':'okb';
+const[ph,txt]=phase();if(txt!==lastPh){lastPh=txt;$('say').textContent=txt;for(let i=1;i<=4;i++){$('s'+i).classList.toggle('on',i===ph);$('s'+i).classList.toggle('done',i<ph)}}
+if(frame%6===0){drawCam();if(S.qHist)drawLine('qc',S.qHist.map(v=>({v})),o=>o.v,'#B79CFF',false);drawLine('mot',S.mot,o=>o.I,'#FFC83D',true);drawLine('drc',M.hist.map(v=>({v})),o=>o.v*60,'#B79CFF',false)}
+if(frame%30===0){drawAltChart();updFleetUI()}
+if(frame%10===0){const SH={bottle:'ბოთლი',bag:'პარკი',foam:'პენოპლასტი',can:'ქილა',tire:'საბურავი',branch:'ტოტი'};let h='';for(const c in CL){const f=S.st.byF[c]||0,t=S.st.byT[c]||0;h+='<div class="cat'+(CL[c].col?'':' skip')+'"><i style="background:'+CL[c].c+'"></i><span>'+SH[c]+'</span><b>'+f+'</b><em>'+(CL[c].col?'ამოღ. '+t:'არ ვაგროვებთ')+'</em></div>'}$('cats').innerHTML=h}
+if(logDirty)renderLog()}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(run){let t=dt*mult*TS;while(t>0){const s=Math.min(t,.25);step(s);t-=s}}if(cv.width)draw();ui();requestAnimationFrame(loop)}
+// ---------- controls
+$('lakes').addEventListener('click',e=>{const bt=e.target.closest('button');if(bt)reset(bt.dataset.k)});
+$('play').addEventListener('click',()=>{run=!run;$('play').textContent=run?'პაუზა':'გაგრძელება';$('play').classList.toggle('on',run)});
+document.querySelectorAll('.sp').forEach(bt=>bt.addEventListener('click',()=>{mult=+bt.dataset.s;document.querySelectorAll('.sp').forEach(x=>x.classList.toggle('on',x===bt))}));
+$('storm').addEventListener('click',()=>{const P=L.prio;let n=0;for(let i=0;i<45;i++){const p={x:P.x+rnd(-1,1)*P.r*1.6,y:P.y+rnd(-1,1)*P.r*1.2};if(inPoly(p.x,p.y,L.poly)){const it=mkItem(p);it.obsX=it.x;it.obsY=it.y;S.items.push(it);n++}}
+const c=randIn(40);for(let i=0;i<20;i++){const p={x:c.x+rnd(-60,60),y:c.y+rnd(-40,40)};if(inPoly(p.x,p.y,L.poly)){const it=mkItem(p);it.obsX=it.x;it.obsY=it.y;S.items.push(it);n++}}
+log('ქარიშხლის შემდეგ წყალში მოხვდა '+n+' ახალი ნაგავი.')});
+$('reset').addEventListener('click',()=>reset(key));
+$('alt').addEventListener('input',e=>{$('alto').textContent=e.target.value+' მ'});$('alt').addEventListener('change',()=>{buildFleet();drawAltChart()});
+$('wa').addEventListener('input',e=>$('wao').textContent=e.target.value+'°');
+$('ws').addEventListener('input',e=>{$('wso').textContent=e.target.value+' მ/წ'});$('ws').addEventListener('change',drawAltChart);
+$('nd').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt)return;nDr=+bt.dataset.n;if(teth&&nDr<1)nDr=1;document.querySelectorAll('#nd button').forEach(x=>x.setAttribute('aria-pressed',x===bt));buildFleet();drawAltChart();log('ფლოტი: '+nDr+' დრონი. თითოს თავისი სექტორი და სიმაღლე აქვს — შეჯახება გამორიცხულია.')});
+$('teth').addEventListener('click',()=>{teth=!teth;$('teth').setAttribute('aria-pressed',teth);buildFleet();log(teth?'D1 ნავზე კაბელითაა მიბმული: დენი კაბელით, ფრენა შეუზღუდავი, ქარში სტაბილური. ნავთან ერთად მოძრაობს და ნაგვის გადაადგილებას ცოცხლად ხედავს.':'კაბელიანი რეჟიმი გამორთულია.')});
+$('two').addEventListener('click',()=>{two=!two;$('two').setAttribute('aria-pressed',two);buildFleet();log(two?'ორსაფეხურიანი სკანი: დრონი 70 მ-ზე სწრაფად ეძებს „კანდიდატებს“, შემდეგ 22 მ-ზე ეშვება დასადასტურებლად.':'ორსაფეხურიანი სკანი გამორთულია.')});
+$('heat').addEventListener('click',()=>{heat=!heat;$('heat').setAttribute('aria-pressed',heat);forecast();if(heat)log('ცხელი წერტილები: დრიფტის მოდელის პროგნოზი — სად დაგროვდება ნაგავი 2 საათში.')});
+$('optAlt').addEventListener('click',()=>{drawAltChart();$('alt').value=S.optA;$('alto').textContent=S.optA+' მ';buildFleet();drawAltChart();log('AI: ოპტიმალური სიმაღლე '+S.optA+' მ — ბოთლი კადრში '+Math.round(25/gsd(S.optA))+' px, ქარი '+windV().s+' მ/წ.')});
+document.querySelectorAll('.tabs button').forEach(bt=>bt.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===bt));document.querySelectorAll('.tp').forEach(p=>p.hidden=p.id!==bt.dataset.t);drawAltChart()}));
+$('gust').addEventListener('click',()=>{const on=$('gust').getAttribute('aria-pressed')!=='true';$('gust').setAttribute('aria-pressed',on);$('ws').value=on?13:3;$('wso').textContent=$('ws').value+' მ/წ';drawAltChart();log(on?'ქარი 13 მ/წ: თავისუფალი დრონები ნავზე ჯდებიან. ჩართე „დრონი კაბელით ნავზე“ — ის ქარშიც ფრენს.':'ქარი ჩადგა: 3 მ/წ.')});
+
+// ---------- presentation mode
+const TOUR=[
+[0,'დრონი 35 მ-დან ათვალიერებს ნურიგელის ტბას. მკრთალი ნაგავი ჯერ არავის უნახავს.',()=>{reset('nuri');setTab('tAI');setSpeed(3)}],
+[9,'AI ცნობს ნაგავს — ყვითელი რგოლი. მარჯვნივ კამერის კადრია: რა იპოვა და რამდენად დარწმუნებულია.',()=>{}],
+[18,'AI თავად არჩევს სიმაღლეს: რაც მაღლა, მით სწრაფი სკანი, მაგრამ ბოთლი კადრში პატარავდება.',()=>{$('optAlt').click()}],
+[27,'ქარიშხალი — წყალში ბევრი ნაგავი მოხვდა. კვანტური ოპტიმიზაცია ალაგებს, რა რიგით აიღოს ნავმა.',()=>{$('storm').click();setTab('tQ')}],
+[41,'ძლიერი ქარი, 13 მ/წ: თავისუფალი დრონი ფრენას წყვეტს და ნავზე ჯდება.',()=>{setGust(true);setTab('tR')}],
+[48,'დრონი კაბელით ნავზე: დენი კაბელიდან, ქარშიც მყარია და ნავს ბოლო მეტრებში უყურებს.',()=>{setTeth(true)}],
+[60,'ნავი აგროვებს, სავსე კალათას ნავსადგურის კონტეინერში ცლის. ესაა „ჯელიფიშები“.',()=>{setGust(false)}],
+[70,null,()=>{}]];
+let tourT=[],tourOn=false,tourStart=0;
+function setTab(id){const bt=document.querySelector('.tabs button[data-t="'+id+'"]');if(bt)bt.click()}
+function setSpeed(n){const bt=document.querySelector('.sp[data-s="'+n+'"]');if(bt)bt.click()}
+function setGust(on){if(($('gust').getAttribute('aria-pressed')==='true')!==on)$('gust').click()}
+function setTeth(on){if(teth!==on)$('teth').click()}
+function cap(n,t){$('cap').hidden=!t;$('capN').textContent=n;$('capT').textContent=t||''}
+function stopTour(){tourT.forEach(clearTimeout);tourT=[];tourOn=false;cap('','');$('tour').textContent='▶ პრეზენტაცია · 1 წთ';setGust(false);setTeth(false);setSpeed(1)}
+function startTour(){stopTour();tourOn=true;tourStart=performance.now();$('tour').textContent='■ გაჩერება';if(!run)$('play').click();
+TOUR.forEach(([t,txt,fn],i)=>{tourT.push(setTimeout(()=>{fn();if(txt)cap((i+1)+'/'+(TOUR.length-1),txt);else stopTour()},t*1000))});
+document.querySelector('.map').scrollIntoView({behavior:'smooth',block:'start'})}
+$('fs').addEventListener('click',()=>{const m=document.querySelector('.map');if(document.fullscreenElement)document.exitFullscreen();else if(m.requestFullscreen)m.requestFullscreen().catch(()=>log('სრული ეკრანი ამ ბრაუზერში არ ჩაირთო.'))});
+document.addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'✕ გასვლა':'⛶ სრული ეკრანი';setTimeout(fit,100)});
+$('tour').addEventListener('click',()=>tourOn?stopTour():startTour());
+setInterval(()=>{if(tourOn)$('capP').style.width=Math.min(100,(performance.now()-tourStart)/700)+'%'},250);
+
+// ---------- real Teachable Machine model (bundled files)
+let tm=null,tmLabels=null,tmLoading=null;
+function loadTM(){if(tmLoading)return tmLoading;tmLoading=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='tf.min.js';sc.onload=res;sc.onerror=()=>rej(new Error('tf'));document.head.append(sc)}).then(async()=>{tmLabels=(await (await fetch('model/metadata.json')).json()).labels;const mj=await (await fetch('model/model.json')).json();const b64=(await (await fetch('model/weights.b64.txt')).text()).trim();const bin=atob(b64),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);const specs=[].concat(...mj.weightsManifest.map(g=>g.weights));tm=await tf.loadLayersModel(tf.io.fromMemory(mj.modelTopology,specs,u8.buffer))});return tmLoading}
+let lastTop=-1;async function runTM(img,live){const c=$('rcv'),x=c.getContext('2d'),w=img.videoWidth||img.naturalWidth||img.width,h=img.videoHeight||img.naturalHeight||img.height,s=Math.min(w,h);x.drawImage(img,(w-s)/2,(h-s)/2,s,s,0,0,224,224);
+if(!tm)$('rv').textContent='მოდელი იტვირთება…';try{await loadTM()}catch(e){$('rv').textContent='მოდელი ვერ ჩაიტვირთა';return}
+const out=tf.tidy(()=>tm.predict(tf.browser.fromPixels(c).toFloat().div(127.5).sub(1).expandDims(0)));const p=Array.from(await out.data());out.dispose();
+const i=p.indexOf(Math.max(...p)),col=['#FF8A5B','#4FD1C5','#5FC59A'];const sure=p[i]>=.8;
+$('rv').textContent=(i===0&&sure?'ნაგავია — ნავი მიდის':i===0?'შესაძლოა ნაგავია — დრონი ეშვება შესამოწმებლად':tmLabels[i])+' · '+Math.round(p[i]*100)+'%';$('rv').style.color=col[i];
+$('rbars').querySelectorAll('.rb').forEach(e=>e.remove());tmLabels.forEach((l,k)=>{const d=document.createElement('div');d.className='rb';const r=document.createElement('div');r.className='row2';r.style.marginTop='0';const a=document.createElement('span'),b=document.createElement('b');a.textContent=l;b.textContent=Math.round(p[k]*100)+'%';r.append(a,b);const bar=document.createElement('div');bar.className='bar';const f=document.createElement('i');f.style.width=(p[k]*100)+'%';f.style.background=col[k];bar.append(f);d.append(r,bar);$('rbars').append(d)});
+if(!live||i!==lastTop)log('ნამდვილი AI'+(live?' (კამერა)':'')+': '+tmLabels[i]+' ('+Math.round(p[i]*100)+'%).');lastTop=i}
+
+let camOn=false,camStream=null;
+async function camLoop(){if(!camOn)return;const v=$('camv');if(v.readyState>=2)await runTM(v,true);setTimeout(camLoop,250)}
+$('camgo').addEventListener('click',async()=>{if(camOn){camOn=false;camStream&&camStream.getTracks().forEach(t=>t.stop());$('camv').hidden=true;$('camgo').textContent='ცოცხალი კამერა';return}
+try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});const v=$('camv');v.srcObject=camStream;v.hidden=false;await v.play();camOn=true;$('camgo').textContent='კამერის გამორთვა';document.querySelectorAll('#smp button').forEach(b=>b.classList.remove('on'));camLoop()}
+catch(e){$('rv').textContent='აქ კამერა დაბლოკილია — გახსენი localhost-ზე ↓';$('camnote').innerHTML='<a class="camlh" href="http://localhost:8000/" target="_blank" rel="noopener">გახსენი კამერით: localhost:8000 →</a><br>(ჯერ ჩართე start.bat)'}});
+$('smp').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt)return;document.querySelectorAll('#smp button').forEach(b=>b.classList.toggle('on',b===bt));const im=new Image();im.onload=()=>runTM(im);im.src=bt.dataset.src});
+$('upf').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;document.querySelectorAll('#smp button').forEach(b=>b.classList.remove('on'));const im=new Image();im.onload=()=>{runTM(im);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)});
+reset('nuri');fit();requestAnimationFrame(loop);
+window.__sim={get S(){return S},M,step};
+}
+</script>
+</body>
+</html>
