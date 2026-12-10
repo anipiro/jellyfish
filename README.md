@@ -12,6 +12,8 @@
 
 ## ▶️ ცოცხალი დემო
 
+**→ https://anipiro.github.io/jellyfish/demo/**
+
 | რა | სად |
 |---|---|
 | დემო + AI კამერა | [`demo/index.html`](demo/index.html) |
@@ -19,8 +21,8 @@
 | პრეზენტაცია (PDF) | [`presentation/jellyfish-pitch.pdf`](presentation/jellyfish-pitch.pdf) |
 | პიჩის სქრიპტი | [`script/pitch-script.md`](script/pitch-script.md) · [Word](script/jellyfish-pitch-script.docx) |
 
-**GitHub Pages-ზე** (Settings → Pages → Branch: `main`, folder: `/root`) დემო გაიხსნება მისამართზე
-`https://anipiro.github.io/<რეპოს-სახელი>/` — და კამერაც იმუშავებს, რადგან Pages HTTPS-ზეა.
+### 🌐 [anipiro.github.io/jellyfish/demo](https://anipiro.github.io/jellyfish/demo/)
+დემო და ცოცხალი AI კამერა პირდაპირ ბრაუზერში — „ცოცხალი კამერა“ → Allow.
 
 **კომპიუტერზე ინტერნეტის გარეშე (Windows):** ორჯერ დააჭირე `start.bat`-ს → ბრაუზერში გაიხსნება `http://localhost:8000` → „ცოცხალი კამერა“ → Allow.
 
