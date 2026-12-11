@@ -199,7 +199,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:28px}
 <span><i class="ring y"></i>AI-მ იპოვა</span><span><i class="ring g"></i>ნავი ხედავს</span><span><i class="dot v"></i>ნავის რიგი</span><span><i class="sq"></i>დრონის კადრი</span><span><i class="dot f"></i>ჯერ არ უნახავს (მკრთალი)</span><span><i class="ring d"></i>ნახევრად ჩაძირული</span>
 </div>
 </details>
-<p class="note">სიმულაცია. კვანტური ოპტიმიზაცია ბრაუზერში სიმულირებული ანილინგით იხსნება; რეალურ სისტემაში — კვანტურ ანილერზე. კვანტური სენსორები (მაგნიტური ნავიგაცია, ალმასის დენის სენსორი, მაგნიტომეტრი) 2048 წლის სისტემის ნაწილია; v1 პროტოტიპში მათ ჩვეულებრივი სენსორები ცვლის.</p>
+<p class="note">სიმულაცია. კვანტური ოპტიმიზაცია ბრაუზერში სიმულირებული ანილინგით იხსნება; რეალურ სისტემაში — კვანტურ ანილერზე. კვანტური სენსორები (მაგნიტური ნავიგაცია, ატომური საათი, ალმასის დენის სენსორი) 2048 წლის სისტემის ნაწილია; v1 პროტოტიპში მათ ჩვეულებრივი სენსორები ცვლის.</p>
 </section>
 <aside class="panel">
 <div class="box">
@@ -280,7 +280,6 @@ details summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:28px}
 <h3>კვანტური სენსორები</h3>
 <div class="row2"><span>მაგნიტური ნავიგაცია (GPS-ის გარეშე)</span><b id="qs1" class="okb">—</b></div>
 <div class="row2"><span>ბატარეის მუხტი (ალმასის NV სენსორი)</span><b id="qs2" class="okb">—</b></div>
-<div class="row2"><span>ნავის მაგნიტომეტრი: ჩაძირული ლითონი</span><b id="qs3" class="okb">—</b></div>
 </div>
 <div class="tp" id="tL" role="tabpanel" hidden><ul class="log" id="log"></ul></div>
 </div>
@@ -412,7 +411,6 @@ S.flying=flying;
 let ms=Infinity;const fl=S.drones.filter(d=>d.mode==='patrol'||d.mode==='confirm'||d.mode==='tether');for(let i=0;i<fl.length;i++)for(let j=i+1;j<fl.length;j++){const a=fl[i],c=fl[j];const h=Math.hypot(a.x-c.x,a.y-c.y)*mpp,v=Math.abs(dAlt(a)-dAlt(c));ms=Math.min(ms,Math.hypot(h,v))}S.minSep=ms;
 // boat
 boatStep(dt,w);
-if(qOn){for(const it of S.items){if(it.taken||it.found||it.c!=='can')continue;if(Math.hypot(it.x-b.x,it.y-b.y)*mpp<9){S.magN=(S.magN||0)+1;found(it,null,0,.9,'ნავის კვანტური მაგნიტომეტრი (ლითონი წყალქვეშ)')}}}
 // container truck
 if(S.truck>0){S.truck-=dt;if(S.truck<=0){log('მერიის მანქანამ კონტეინერი დაცალა ('+Math.round(S.cont)+' ლ).');S.cont=0}}
 // motor current
@@ -571,7 +569,7 @@ h+='<div class="bt1"><span>'+d.id+'</span><i><b style="width:'+p+'%;background:'
 $('bats').innerHTML=h;
 $('soc').textContent=qOn?'±1% · კვანტური (ალმასი)':'±10% · ჩვეულებრივი';$('soc').className=qOn?'okb':'';
 $('rsv').textContent=reserve()+'%'+(qOn?' (ჩვეულ. 25%) → +10% ფრენა':'');
-const ne=navErr();$('nav').textContent=!S.jam?'GPS · ±1.5 მ':qOn?'კვანტური MagNav · ±'+ne.toFixed(1)+' მ':'IMU · ±'+Math.round(ne)+' მ · ფრენა შეჩერდა';$('nav').className=!S.jam||qOn?'okb':'bad';$('qs1').textContent=qOn?(S.jam?'აქტიური · ±'+ne.toFixed(1)+' მ':'მზადაა (GPS მუშაობს)'):'გამორთ.';$('qs1').className=qOn?'okb':'bad';$('qs2').textContent=qOn?'±1% (ჩვეულ. ±10%)':'გამორთ.';$('qs2').className=qOn?'okb':'bad';$('qs3').textContent=qOn?(S.magN||0)+' ქილა ნაპოვნი':'გამორთ.';$('qs3').className=qOn?'okb':'bad'}
+const ne=navErr();$('nav').textContent=!S.jam?'GPS · ±1.5 მ':qOn?'კვანტური MagNav · ±'+ne.toFixed(1)+' მ':'IMU · ±'+Math.round(ne)+' მ · ფრენა შეჩერდა';$('nav').className=!S.jam||qOn?'okb':'bad';$('qs1').textContent=qOn?(S.jam?'აქტიური · ±'+ne.toFixed(1)+' მ':'მზადაა (GPS მუშაობს)'):'გამორთ.';$('qs1').className=qOn?'okb':'bad';$('qs2').textContent=qOn?'±1% (ჩვეულ. ±10%)':'გამორთ.';$('qs2').className=qOn?'okb':'bad'}
 
 let lastPh='',frame=0;
 function phase(){const b=S.boat;if(b.st==='pick'||b.st==='unload'||b.st==='ret')return[4,b.st==='unload'?'ნავი ნაგავს ნავსადგურის კონტეინერში ცლის':b.st==='ret'?'ნავი ნავსადგურში ბრუნდება':'ნავი ნაგავს კალათაში იღებს'];
